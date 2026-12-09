@@ -3,7 +3,14 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/coverage/**", "**/tmp/**"] },
+  {
+    ignores: [
+      "**/dist/**",
+      "**/coverage/**",
+      "**/tmp/**",
+      "apps/api/src/generated/prisma/**",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

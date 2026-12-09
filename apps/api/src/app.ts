@@ -1,6 +1,7 @@
 import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
 import { healthRoutes } from "./modules/health/health.routes.js";
+import { createReadyRoutes } from "./modules/health/ready.routes.js";
 
 const handleError: ErrorRequestHandler = (error, _request, response, next) => {
   if (response.headersSent) {
@@ -21,7 +22,10 @@ const handleError: ErrorRequestHandler = (error, _request, response, next) => {
   response.status(500).json({ error: "Terjadi kesalahan pada server." });
 };
 
-export function createApp(webOrigin: string) {
+export function createApp(
+  webOrigin: string,
+  checkDatabase?: () => Promise<unknown>,
+) {
   const app = express();
 
   app.disable("x-powered-by");
@@ -31,7 +35,7 @@ export function createApp(webOrigin: string) {
     }),
   );
   app.use(express.json());
-  app.use("/api", healthRoutes);
+  app.use("/api", healthRoutes, createReadyRoutes(checkDatabase));
   app.use((_request, response) => {
     response.status(404).json({ error: "Endpoint tidak ditemukan." });
   });

@@ -5,6 +5,7 @@ build/
 coverage/
 .vite/
 *.tsbuildinfo
+/apps/api/src/generated/prisma/
 
 # Local environment and safe templates
 .env

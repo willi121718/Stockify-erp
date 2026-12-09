@@ -13,7 +13,7 @@ MVP mencakup autentikasi dan RBAC, dashboard, data master produk dan mitra, perg
 
 ## Status
 
-Project Manager telah menerima WP-A01. WP-B01 menyediakan fondasi fullstack lokal dan menunggu penerimaan Project Manager. Kesiapan untuk penggunaan komersial memerlukan verifikasi lanjutan.
+Project Manager telah menerima WP-A01 dan WP-B01. WP-B02 telah diverifikasi pada Supabase development dan menunggu penerimaan Project Manager. Kesiapan untuk penggunaan komersial memerlukan verifikasi lanjutan.
 
 ## Pengembangan lokal
 
@@ -36,7 +36,7 @@ Salin template jika file `.env` workspace belum tersedia. Kedua layanan juga mem
 
 Buka frontend di `http://localhost:5173`. Jika port API berubah, sesuaikan `PORT` dan `VITE_API_URL`. Untuk mengganti port Vite, jalankan `npm.cmd run dev -w @stockify/web -- --port 5174` dan `npm.cmd run dev -w @stockify/api` di terminal terpisah, lalu sesuaikan `WEB_ORIGIN` menjadi `http://localhost:5174` sebelum menyalakan API.
 
-`GET http://localhost:3001/api/health` mengembalikan HTTP 200 dengan `{"status":"ok","service":"stockify-api"}` saat proses API berjalan. Halaman awal memeriksa endpoint ini langsung dari browser. Kedua layanan berjalan secara lokal tanpa dependensi database.
+`GET http://localhost:3001/api/health` mengembalikan HTTP 200 dengan `{"status":"ok","service":"stockify-api"}` saat proses API berjalan. Halaman awal memeriksa endpoint ini langsung dari browser. Frontend dan liveness tetap berjalan tanpa database. `GET http://localhost:3001/api/ready` mengembalikan HTTP 200 saat tabel organisasi dapat dibaca dan HTTP 503 bila koneksi belum dikonfigurasi atau gagal.
 
 ```powershell
 npm.cmd run typecheck
@@ -47,9 +47,14 @@ npm.cmd run build
 
 Build menghasilkan `apps/web/dist` dan `apps/api/dist`. Setelah build, jalankan API terkompilasi dengan `npm.cmd run start -w @stockify/api`. Frontend menggunakan `VITE_API_URL` yang tersedia saat build.
 
+## Database development
+
+Prisma Client digenerate saat instalasi. Jika diperlukan, jalankan `npm.cmd run db:generate -w @stockify/api`. Lihat panduan database untuk konfigurasi Supabase, migrasi, seed, dan pemeriksaan akses.
+
 ## Dokumentasi
 
 - [Ruang lingkup produk dan matriks akses](docs/PRODUCT_SCOPE.md)
+- [Database development dan batas akses](docs/DATABASE.md)
 - [Arsitektur dan model data konseptual](docs/ARCHITECTURE.md)
 - [Aturan bisnis dan alur transaksi](docs/BUSINESS_RULES.md)
 - [Roadmap dan kriteria penerimaan](docs/ROADMAP.md)
