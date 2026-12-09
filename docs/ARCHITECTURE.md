@@ -1,0 +1,78 @@
+# Arsitektur baseline
+
+Stockify ERP memakai Modular Monolith. Satu aplikasi Express menyatukan modul bisnis, dan React memakai REST API. npm workspaces mengelola `apps/web` dan `apps/api`. Stack lengkap tercantum di [README](../README.md).
+
+`React frontend → REST API → Express routes dan middleware → Controllers → Services → Prisma → Supabase PostgreSQL`
+
+| Lapisan | Tanggung jawab |
+| --- | --- |
+| React | Antarmuka, navigasi, formulir, state klien, dan konsumsi API. |
+| Routes | Memetakan endpoint HTTP dan memasang middleware yang relevan. |
+| Middleware | Autentikasi, otorisasi endpoint, integrasi validasi input, dan kebutuhan tingkat request. |
+| Controllers | Menerjemahkan request tervalidasi ke panggilan service dan hasilnya ke respons HTTP. |
+| Services | Menjalankan aturan bisnis, memeriksa izin sesuai konteks operasi, dan mengorkestrasi transaksi lintas modul. |
+| Prisma | Mengakses database dari backend, termasuk operasi di dalam transaksi. |
+| PostgreSQL | Menyimpan data relasional, menegakkan constraint, dan menjamin integritas transaksi. |
+
+Semua akses database bisnis berasal dari Express. Browser hanya menerima konfigurasi publik dan mengirim operasi bisnis lewat API. Kredensial database tetap di backend. Pertahankan jalur langsung service ke Prisma. Gunakan modul berbasis fitur dan panggilan service dalam proses yang sama. Arsitektur ini mengecualikan generic repository, framework dependency injection, microservices, event bus, distributed messaging, dan infrastruktur spekulatif.
+
+## Tata letak usulan
+
+```text
+apps/
+  web/src/
+    app/                     # shell, routing, konfigurasi aplikasi
+    features/                # UI per fitur
+  api/
+    prisma/                  # lokasi usulan skema dan migrasi pada WP-B02
+    src/
+      app/                   # perakitan Express dan konfigurasi
+      middleware/            # kebutuhan lintas fitur pada level request
+      modules/
+        auth/
+        catalog/             # produk, kategori, unit
+        partners/            # supplier, pelanggan
+        inventory/           # gudang, saldo, pergerakan, transfer, penyesuaian
+        purchasing/
+        sales/
+        reporting/           # dashboard, ringkasan, laporan, CSV
+        administration/      # pengguna, peran, pengaturan, audit
+```
+
+Routes, controllers, dan services tinggal di modulnya. Purchasing dan Sales memiliki dokumen pesanan serta pemenuhan. Inventory memiliki semua mutasi saldo dan pergerakan. Ketika receipt atau issue diposting, service dokumen mengoordinasikan keduanya dalam satu transaksi database. Reporting membaca sumber operasional. Administration mengelola akun, peran, pengaturan, dan pembacaan audit. Service yang melakukan aksi mencatat audit yang relevan, termasuk di transaksi posting yang sama.
+
+## Model data konseptual
+
+Relasi berikut memandu desain WP-B02. Nama entitas adalah konsep domain. Skema Prisma, tipe kolom lengkap, dan migrasi ditentukan pada work package implementasi.
+
+| Entitas | Relasi dan tanggung jawab |
+| --- | --- |
+| `Role`, `User` | Satu Role tetap dapat dimiliki banyak User. Baseline mengasumsikan satu Role per User. User dapat menjadi pembuat, pemosting, atau aktor audit atas banyak rekaman. |
+| `Category`, `Unit`, `Product` | Satu Category dan satu Unit per Product. Masing-masing dapat dirujuk oleh banyak Product. Product dirujuk oleh detail transaksi dan saldo stok. |
+| `Supplier`, `Customer` | Satu Supplier dapat memiliki banyak PurchaseOrder. Satu Customer dapat memiliki banyak SalesOrder. |
+| `Warehouse`, `InventoryBalance` | Satu baris saldo untuk setiap pasangan Product dan Warehouse, dengan constraint unik komposit. Masing-masing Product dan Warehouse dapat muncul di banyak saldo. |
+| `StockMovement` | Banyak pergerakan dapat terjadi untuk satu pasangan Product dan Warehouse. Setiap pergerakan menyimpan delta kuantitas bertanda, aktor, waktu posting, serta satu referensi detail sumber yang sah. |
+| `StockTransfer`, `StockTransferItem` | Header memiliki satu gudang asal dan satu gudang tujuan yang berbeda. Satu header memiliki banyak detail produk dan kuantitas. Setiap detail terposting menghasilkan satu pergerakan keluar dan satu masuk. |
+| `StockAdjustment`, `StockAdjustmentItem` | Header memiliki satu gudang dan alasan. Satu header memiliki banyak detail produk dengan delta bertanda. Setiap detail terposting menghasilkan satu pergerakan. |
+| `PurchaseOrder`, `PurchaseOrderItem` | Header merujuk satu Supplier dan memuat banyak detail Product, kuantitas pesanan, dan harga satuan historis. |
+| `GoodsReceipt`, `GoodsReceiptItem` | Header merujuk satu PurchaseOrder dan satu Warehouse. Detail merujuk satu PurchaseOrderItem dari pesanan yang sama dan merekam kuantitas diterima serta harga satuan pesanan yang berlaku. Setiap detail terposting menghasilkan satu pergerakan masuk. |
+| `SalesOrder`, `SalesOrderItem` | Header merujuk satu Customer dan memuat banyak detail Product, kuantitas pesanan, dan harga satuan historis. |
+| `GoodsIssue`, `GoodsIssueItem` | Header merujuk satu SalesOrder dan satu Warehouse. Detail merujuk satu SalesOrderItem dari pesanan yang sama dan merekam kuantitas dikeluarkan serta harga satuan pesanan yang berlaku. Setiap detail terposting menghasilkan satu pergerakan keluar. |
+| `AuditLog` | Banyak kejadian per User. Setiap kejadian menyimpan aktor, tindakan, identitas target, dan waktu kejadian. |
+| `Setting` | Satu nilai konfigurasi global per kunci unik. Perubahan mencatat aktor dan waktu. |
+
+Header dapat memiliki detail kosong saat draf dan harus memiliki setidaknya satu detail valid saat konfirmasi atau posting. Kardinalitas pesanan ke dokumen pemenuhan yang terposting menunggu keputusan partial fulfillment. Detail menyimpan kuantitas transaksi dan unit historis yang berlaku, serta harga historis untuk detail pembelian dan penjualan. Simpan atribusi dan waktu pembuatan, perubahan draf, konfirmasi, pembatalan, atau posting sesuai operasi. Gunakan foreign key untuk referensi domain dan penghapusan terbatas pada data yang sudah menjadi bagian dari histori.
+
+Pergerakan stok harus dapat ditelusuri ke tepat satu detail receipt, issue, transfer, atau adjustment. Terapkan referensi yang dapat divalidasi database dan keunikan identitas sumber per arah untuk mencegah pergerakan duplikat. Status posting per header, penguncian transaksi, serta batas pemenuhan per baris melindungi dari posting ulang dan duplikasi lintas dokumen. Rinciannya ada di [aturan bisnis](BUSINESS_RULES.md).
+
+Pesanan mengikuti `DRAFT → CONFIRMED → FULFILLED` atau `CANCELLED` jika belum ada pemenuhan terposting. Dokumen mutasi stok mengikuti `DRAFT → POSTED` atau `DRAFT → CANCELLED`. Tahap antara konfirmasi dan pemenuhan penuh bergantung pada keputusan partial fulfillment. Histori posting tetap dapat ditelusuri selama koreksi.
+
+## Keputusan terbuka
+
+| Pemilik | Keputusan yang harus diselesaikan |
+| --- | --- |
+| Project Manager | Terima atau sesuaikan scope, matriks akses, dan asumsi satu peran per pengguna. |
+| WP-B02 dan WP-C02 | Finalisasi constraint dan representasi referensi sumber, presisi kuantitas dan uang, serta mekanisme SQL/Prisma untuk kendali konkurensi. |
+| WP-B03 | Tetapkan penyimpanan kredensial atau penyedia identitas, sesi atau token, masa berlaku, dan alur pengelolaan akun. |
+| WP-D01 dan WP-D02 | Putuskan partial fulfillment per alur, kardinalitas final, serta perlakuan koreksi receipt dan issue. Konfirmasi kebijakan pembulatan sebelum implementasi transaksi. |
+| WP-E01 | Tetapkan definisi metrik keuangan operasional, periode laporan, dan perlakuan koreksi yang disetujui. |

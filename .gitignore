@@ -1,0 +1,24 @@
+# npm workspaces and generated output
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Local environment and safe templates
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Logs and temporary files
+*.log
+.npm/
+.cache/
+tmp/
+temp/
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db
