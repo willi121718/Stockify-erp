@@ -20,12 +20,16 @@ function startServer() {
     throw new Error("WEB_ORIGIN harus berupa satu origin HTTP(S) tanpa path.");
   }
 
+  if (process.env.NODE_ENV === "production" && origin.protocol !== "https:") {
+    throw new Error("WEB_ORIGIN wajib HTTPS pada production.");
+  }
+
   const databaseUrl = readDatabaseUrl("runtime");
   const database = databaseUrl ? createDatabase(databaseUrl) : undefined;
   const checkDatabase = database
     ? () => database.$queryRaw`SELECT id FROM stockify.organization LIMIT 1`
     : undefined;
-  const server = createServer(createApp(webOrigin, checkDatabase));
+  const server = createServer(createApp(webOrigin, checkDatabase, database));
 
   let stopping = false;
   async function shutdown() {

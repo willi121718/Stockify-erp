@@ -73,6 +73,6 @@ Pesanan mengikuti `DRAFT → CONFIRMED → FULFILLED` atau `CANCELLED` jika belu
 | --- | --- |
 | Project Manager | Terima atau sesuaikan scope, matriks akses, dan asumsi satu peran per pengguna. |
 | WP-B02 dan WP-C02 | Finalisasi constraint dan representasi referensi sumber, presisi kuantitas dan uang, serta mekanisme SQL/Prisma untuk kendali konkurensi. |
-| WP-B03 | Tetapkan penyimpanan kredensial atau penyedia identitas, sesi atau token, masa berlaku, dan alur pengelolaan akun. |
+| WP-B03 | Login email dan password Argon2id, sesi PostgreSQL delapan jam, cookie HttpOnly, dan administrasi akun melalui backend. Lihat [autentikasi dan RBAC](AUTHENTICATION.md). |
 | WP-D01 dan WP-D02 | Putuskan partial fulfillment per alur, kardinalitas final, serta perlakuan koreksi receipt dan issue. Konfirmasi kebijakan pembulatan sebelum implementasi transaksi. |
 | WP-E01 | Tetapkan definisi metrik keuangan operasional, periode laporan, dan perlakuan koreksi yang disetujui. |

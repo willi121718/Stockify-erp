@@ -13,7 +13,7 @@ MVP mencakup autentikasi dan RBAC, dashboard, data master produk dan mitra, perg
 
 ## Status
 
-Project Manager telah menerima WP-A01 dan WP-B01. WP-B02 telah diverifikasi pada Supabase development dan menunggu penerimaan Project Manager. Kesiapan untuk penggunaan komersial memerlukan verifikasi lanjutan.
+Project Manager telah menerima WP-A01 sampai WP-B02. WP-B03 telah diverifikasi pada Supabase development dan menunggu penerimaan Project Manager. Kesiapan untuk penggunaan komersial memerlukan verifikasi lanjutan.
 
 ## Pengembangan lokal
 
@@ -49,11 +49,12 @@ Build menghasilkan `apps/web/dist` dan `apps/api/dist`. Setelah build, jalankan 
 
 ## Database development
 
-Prisma Client digenerate saat instalasi. Jika diperlukan, jalankan `npm.cmd run db:generate -w @stockify/api`. Lihat panduan database untuk konfigurasi Supabase, migrasi, seed, dan pemeriksaan akses.
+Prisma Client digenerate saat instalasi. Jika diperlukan, jalankan `npm.cmd run db:generate -w @stockify/api`. Lihat panduan database untuk konfigurasi Supabase, migrasi, seed, dan pemeriksaan akses. Sebelum login pertama, buat admin melalui bootstrap lokal yang dijelaskan di panduan autentikasi.
 
 ## Dokumentasi
 
 - [Ruang lingkup produk dan matriks akses](docs/PRODUCT_SCOPE.md)
+- [Autentikasi, bootstrap admin, dan RBAC](docs/AUTHENTICATION.md)
 - [Database development dan batas akses](docs/DATABASE.md)
 - [Arsitektur dan model data konseptual](docs/ARCHITECTURE.md)
 - [Aturan bisnis dan alur transaksi](docs/BUSINESS_RULES.md)

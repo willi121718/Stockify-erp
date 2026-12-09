@@ -1,6 +1,6 @@
 # Roadmap Stockify ERP
 
-Roadmap berisi **18 work package** di tujuh tahap. Project Manager telah menerima WP-A01 dan WP-B01. WP-B02 telah diverifikasi pada Supabase development dan menunggu penerimaan Project Manager. WP-B03 dan seluruh WP berikutnya belum dimulai.
+Roadmap berisi **18 work package** di tujuh tahap. Project Manager telah menerima WP-A01 sampai WP-B02. WP-B03 telah diverifikasi pada Supabase development dan menunggu penerimaan Project Manager. WP-B04 dan seluruh WP berikutnya belum dimulai.
 
 ## Stage A — Product Planning & Architecture
 
