@@ -10,6 +10,7 @@ import {
 import { roleLabel, UsersPage } from "@/features/auth/users";
 import { ApiStatus } from "@/features/health/ApiStatus";
 import { visibleNavigation } from "@/features/shell/navigation";
+import { InventoryPage } from "@/features/inventory/InventoryPage";
 import { MasterPage } from "@/features/master/MasterPage";
 import { canReadMaster, masterResources } from "@/features/master/resources";
 import { Shell } from "@/features/shell/Shell";
@@ -227,6 +228,10 @@ export default function App() {
               }
             />
           ))}
+          <Route
+            path="/inventaris"
+            element={<InventoryPage key={user.role} role={user.role} />}
+          />
           <Route path="*" element={<RouteState type="missing" />} />
         </Route>
       </Routes>

@@ -18,12 +18,12 @@ export const navigation: { label: string; items: NavItem[] }[] = [
   },
   {
     label: "Master data",
-    items: [...masterResources, { label: "Gudang", short: "GD", roles }],
+    items: [...masterResources],
   },
   {
     label: "Operasional",
     items: [
-      { label: "Inventaris", short: "IV", roles: operations },
+      { label: "Inventaris", short: "IV", path: "/inventaris", roles },
       { label: "Pembelian", short: "PB", roles: [...operations, "PURCHASING"] },
       { label: "Penjualan", short: "PJ", roles: [...operations, "SALES"] },
     ],

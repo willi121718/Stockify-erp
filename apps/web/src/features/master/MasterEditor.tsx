@@ -145,6 +145,18 @@ export function MasterEditor({
               </p>
             </>
           )}
+          {spec.resource === "warehouses" && (
+            <label className="block space-y-1 text-sm font-medium">
+              Alamat
+              <textarea
+                className={fieldClass}
+                name="address"
+                defaultValue={details?.address ?? ""}
+                maxLength={500}
+                rows={2}
+              />
+            </label>
+          )}
           {isPartner && (
             <>
               <label className="block space-y-1 text-sm font-medium">
@@ -189,7 +201,9 @@ export function MasterEditor({
             </>
           )}
         </div>
-        {(isProduct || spec.resource === "categories") && (
+        {(isProduct ||
+          spec.resource === "categories" ||
+          spec.resource === "warehouses") && (
           <label className="block space-y-1 text-sm font-medium">
             Deskripsi
             <textarea

@@ -9,6 +9,11 @@ import { authRoutes } from "./modules/auth/routes.js";
 import { referenceRoutes } from "./modules/master/references.js";
 import { productRoutes } from "./modules/master/products.js";
 import { partnerRoutes } from "./modules/master/partners.js";
+import {
+  inventoryBalances,
+  inventoryMovements,
+} from "./modules/inventory/read.js";
+import { warehouseRoutes } from "./modules/inventory/warehouses.js";
 import { userRoutes } from "./modules/users/routes.js";
 
 const handleError: ErrorRequestHandler = (error, _request, response, next) => {
@@ -55,6 +60,15 @@ export function createApp(
     const { router, auth } = authRoutes(database, webOrigin);
     app.use("/api/auth", router);
     app.use("/api/users", userRoutes(database, auth, webOrigin));
+    app.use("/api/warehouses", warehouseRoutes(database, auth, webOrigin));
+    app.use(
+      "/api/inventory/balances",
+      inventoryBalances(database, auth, webOrigin),
+    );
+    app.use(
+      "/api/inventory/movements",
+      inventoryMovements(database, auth, webOrigin),
+    );
     app.use(
       "/api/categories",
       referenceRoutes(database, auth, webOrigin, "categories"),

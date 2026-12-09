@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import App from "@/App";
@@ -46,7 +46,7 @@ it("menahan shell selama verifikasi dan memulihkan tema serta preferensi sidebar
   open("/profil");
 
   expect(screen.queryByRole("navigation")).toBeNull();
-  resolveSession(sessionFixture());
+  await act(async () => resolveSession(sessionFixture()));
   await screen.findByRole("heading", { name: "Profil saya" });
   expect(document.documentElement.dataset.theme).toBe("dark");
   expect(screen.getByText(user.email)).toBeTruthy();

@@ -1,12 +1,20 @@
+import { lockCatalogStock } from "../../db/catalog-stock-lock.js";
 import { Router, type Response } from "express";
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
-import type { Role } from "../../generated/prisma/enums.js";
+import { Role } from "../../generated/prisma/enums.js";
 import { AuthError, emailAddress, fields, userId } from "../auth/policy.js";
 import { protectOrigin, sessionToken } from "../auth/security.js";
 import type { createAuthService, Identity } from "../auth/service.js";
 
 export type Resource =
-  "categories" | "units" | "products" | "suppliers" | "customers";
+  | "categories"
+  | "units"
+  | "products"
+  | "suppliers"
+  | "customers"
+  | "warehouses"
+  | "inventoryBalances"
+  | "inventoryMovements";
 export type Auth = ReturnType<typeof createAuthService>;
 
 export function masterPermission(
@@ -14,6 +22,10 @@ export function masterPermission(
   resource: Resource,
   write: boolean,
 ) {
+  if (resource === "inventoryBalances")
+    return !write && Object.hasOwn(Role, role);
+  if (resource === "inventoryMovements")
+    return !write && ["ADMIN", "WAREHOUSE", "MANAGER"].includes(role);
   if (role === "ADMIN") return true;
   if (resource === "suppliers") return role === "PURCHASING";
   if (resource === "customers") return role === "SALES";
@@ -162,6 +174,22 @@ export function referenceInput(
   };
 }
 
+export function warehouseInput(value: unknown, creating: boolean) {
+  const body = checkedFields(
+    value,
+    ["code", "name", "isActive", "address", "description"],
+    creating,
+    ["code", "name"],
+  );
+  return {
+    code: "code" in body ? normalizedCode(body.code) : undefined,
+    name: masterName(body),
+    isActive: active(body),
+    address: optionalText(body, "address", "Alamat", 500),
+    description: optionalText(body, "description", "Deskripsi", 500),
+  };
+}
+
 export function partnerInput(value: unknown, creating: boolean) {
   const body = checkedFields(
     value,
@@ -280,7 +308,7 @@ export async function catalogWrite<T>(
   return database.$transaction(
     async (tx) => {
       // All category, unit and product writes serialize by organization.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(873153105, ${organizationId}::integer)`;
+      await lockCatalogStock(tx, organizationId);
       return operation(tx);
     },
     { isolationLevel: "ReadCommitted" },

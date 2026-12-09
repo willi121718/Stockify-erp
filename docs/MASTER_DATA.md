@@ -1,6 +1,6 @@
 # Master data WP-C01
 
-Kelola kategori, satuan dasar, produk, pemasok, dan pelanggan dari **Master data**. Gunakan akun yang telah diprovisi. Gudang masih berstatus **Segera hadir** untuk WP-C02.
+Kelola kategori, satuan dasar, produk, pemasok, dan pelanggan dari **Master data**. Gunakan akun yang telah diprovisi. Siklus gudang dan pembatasan deaktivasi produk setelah WP-C02 dijelaskan di [panduan inventory engine](INVENTORY_ENGINE.md).
 
 ## Model dan keamanan
 

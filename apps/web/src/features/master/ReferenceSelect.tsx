@@ -11,7 +11,7 @@ export function ReferenceSelect({
   onSelect,
   filter = false,
 }: {
-  resource: "categories" | "units";
+  resource: "categories" | "units" | "warehouses";
   label: string;
   name: string;
   selected?: Reference;
@@ -83,7 +83,11 @@ export function ReferenceSelect({
         }
       >
         <option value="">
-          {filter ? "Semua kategori" : "Pilih " + label.toLowerCase()}
+          {filter
+            ? resource === "warehouses"
+              ? "Semua gudang"
+              : "Semua kategori"
+            : "Pilih " + label.toLowerCase()}
         </option>
         {options.map((item) => (
           <option key={item.id} value={item.id}>

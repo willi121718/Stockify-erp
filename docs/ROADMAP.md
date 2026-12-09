@@ -1,6 +1,6 @@
 # Roadmap Stockify ERP
 
-Roadmap berisi **18 work package** di tujuh tahap. Project Manager telah menerima WP-A01 sampai WP-B04, menutup Tahap A dan B, serta membuka Tahap C. WP-C01 telah diverifikasi pada Supabase development dan menunggu penerimaan Project Manager. WP-C02 dan seluruh WP berikutnya belum dimulai.
+Roadmap berisi **18 work package** di tujuh tahap. Project Manager telah menerima WP-A01 sampai WP-C01, menutup Tahap A dan B, serta membuka Tahap C. Penerimaan WP-C02 oleh Project Manager masih menunggu. WP-C03 dan work package berikutnya belum dimulai.
 
 ## Stage A — Product Planning & Architecture
 
@@ -57,7 +57,7 @@ Roadmap berisi **18 work package** di tujuh tahap. Project Manager telah menerim
 ### WP-C01: Master data
 
 - **Tujuan** — Menyediakan referensi untuk transaksi.
-- **Deliverable** — API dan UI produk, kategori, unit, supplier, pelanggan, serta gudang.
+- **Deliverable** — API dan UI produk, kategori, unit, supplier, dan pelanggan.
 - **Dependensi** — WP-B02, WP-B03, WP-B04.
 - **Definition of Done** — Peran yang berizin dapat membuat, membaca, mengubah, dan menonaktifkan master. Referensi histori tetap utuh.
 - **Verifikasi** — Uji input, izin, deactivation, dan pembatasan penghapusan data yang dirujuk.
@@ -65,7 +65,7 @@ Roadmap berisi **18 work package** di tujuh tahap. Project Manager telah menerim
 ### WP-C02: Inventory engine
 
 - **Tujuan** — Menegakkan integritas saldo dan pergerakan di PostgreSQL.
-- **Deliverable** — Service mutasi persediaan, saldo unik per pasangan, transaksi, dan rekonsiliasi.
+- **Deliverable** — Pengelolaan gudang, tampilan baca persediaan, service posting internal, saldo unik per pasangan, dan rekonsiliasi.
 - **Dependensi** — WP-B02, WP-C01.
 - **Definition of Done** — Mutasi atomik menghasilkan pergerakan yang dapat direkonsiliasi. Saldo tidak negatif pada transaksi yang bersaing.
 - **Verifikasi** — Uji konkurensi pengurangan, inisialisasi saldo paralel, pembentukan pergerakan, dan rollback pada kegagalan.
@@ -73,7 +73,7 @@ Roadmap berisi **18 work package** di tujuh tahap. Project Manager telah menerim
 ### WP-C03: Inventory operations
 
 - **Tujuan** — Mengoperasikan stok per gudang dalam UI.
-- **Deliverable** — Tampilan saldo/pergerakan, transfer, penyesuaian beralasan, dan audit terkait.
+- **Deliverable** — Transfer, penyesuaian beralasan, dan audit terkait dengan saldo serta pergerakan dari WP-C02.
 - **Dependensi** — WP-B04, WP-C02.
 - **Definition of Done** — Warehouse dapat mem-posting transfer dan penyesuaian yang valid sekali per dokumen. Manager dapat membacanya.
 - **Verifikasi** — Uji posting, penguncian akses, alasan wajib, retry, rollback dua sisi transfer, dan audit.

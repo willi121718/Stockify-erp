@@ -23,6 +23,8 @@ model Organization {
   suppliers  Supplier[]
   customers  Customer[]
 
+  warehouses Warehouse[]
+
   @@map("organization")
   @@schema("stockify")
 }
@@ -52,6 +54,9 @@ model User {
   organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   sessions           Session[]
 
+  stockMovements StockMovement[]
+
+  @@unique([organizationId, id])
   @@index([organizationId, role, isActive])
   @@map("user")
   @@schema("stockify")
@@ -124,6 +129,9 @@ model Product {
   updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
+  balances InventoryBalance[]
+
+  @@unique([organizationId, id])
   @@unique([organizationId, sku])
   @@index([organizationId, categoryId, isActive])
   @@index([organizationId, unitId, isActive])
@@ -166,5 +174,79 @@ model Customer {
 
   @@unique([organizationId, code])
   @@map("customer")
+  @@schema("stockify")
+}
+
+enum MovementType {
+  INCREASE
+  DECREASE
+
+  @@map("movement_type")
+  @@schema("stockify")
+}
+
+model Warehouse {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId Int                @default(1) @map("organization_id") @db.SmallInt
+  code           String             @db.VarChar(40)
+  name           String             @db.VarChar(120)
+  address        String?            @db.VarChar(500)
+  description    String?            @db.VarChar(500)
+  isActive       Boolean            @default(true) @map("is_active")
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  balances       InventoryBalance[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, code])
+  @@map("warehouse")
+  @@schema("stockify")
+}
+
+model InventoryBalance {
+  id              String          @id @default(uuid()) @db.Uuid
+  organizationId  Int             @map("organization_id") @db.SmallInt
+  warehouseId     String          @map("warehouse_id") @db.Uuid
+  productId       String          @map("product_id") @db.Uuid
+  quantityOnHand  Decimal         @default(0) @map("quantity_on_hand") @db.Decimal(18, 3)
+  postingSequence Int             @default(0) @map("posting_sequence")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  warehouse       Warehouse       @relation(fields: [organizationId, warehouseId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  product         Product         @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  movements       StockMovement[]
+
+  @@unique([organizationId, warehouseId, productId])
+  @@index([organizationId, productId])
+  @@map("inventory_balance")
+  @@schema("stockify")
+}
+
+model StockMovement {
+  id              String           @id @default(uuid()) @db.Uuid
+  organizationId  Int              @map("organization_id") @db.SmallInt
+  warehouseId     String           @map("warehouse_id") @db.Uuid
+  productId       String           @map("product_id") @db.Uuid
+  movementType    MovementType     @map("movement_type")
+  quantityDelta   Decimal          @map("quantity_delta") @db.Decimal(18, 3)
+  quantityBefore  Decimal          @map("quantity_before") @db.Decimal(18, 3)
+  quantityAfter   Decimal          @map("quantity_after") @db.Decimal(18, 3)
+  postingSequence Int              @map("posting_sequence")
+  operationId     String           @map("operation_id") @db.VarChar(120)
+  referenceType   String?          @map("reference_type") @db.VarChar(40)
+  referenceId     String?          @map("reference_id") @db.VarChar(120)
+  referenceLine   String?          @map("reference_line") @db.VarChar(80)
+  performedBy     String           @map("performed_by") @db.Uuid
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  balance         InventoryBalance @relation(fields: [organizationId, warehouseId, productId], references: [organizationId, warehouseId, productId], onDelete: Restrict, onUpdate: Restrict)
+  actor           User             @relation(fields: [organizationId, performedBy], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([organizationId, operationId])
+  @@unique([organizationId, warehouseId, productId, postingSequence], map: "movement_balance_sequence_key")
+  @@index([organizationId, createdAt, id])
+  @@index([organizationId, productId, createdAt])
+  @@index([organizationId, performedBy])
+  @@map("stock_movement")
   @@schema("stockify")
 }

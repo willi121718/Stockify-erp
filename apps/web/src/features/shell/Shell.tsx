@@ -104,6 +104,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
 }
 
 const pages: Record<string, string> = {
+  "/inventaris": "Inventaris",
   ...Object.fromEntries(masterResources.map((item) => [item.path, item.label])),
   "/": "Dashboard",
   "/profil": "Profil saya",

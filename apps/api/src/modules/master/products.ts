@@ -191,6 +191,19 @@ export function productRoutes(
             select: { categoryId: true, unitId: true, isActive: true },
           });
           if (!current) throw missing();
+          if (
+            data.isActive === false &&
+            (await tx.inventoryBalance.findFirst({
+              where: {
+                organizationId,
+                productId: where.id,
+                quantityOnHand: { gt: 0 },
+              },
+              select: { id: true },
+            }))
+          ) {
+            throw new AuthError(409, "Produk masih memiliki stok positif.");
+          }
           await validateReferences(
             tx,
             organizationId,

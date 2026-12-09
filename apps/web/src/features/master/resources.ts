@@ -1,7 +1,12 @@
 import { roles, type Role } from "@/features/auth/api";
 
 export type MasterResource =
-  "categories" | "units" | "products" | "suppliers" | "customers";
+  | "categories"
+  | "units"
+  | "products"
+  | "suppliers"
+  | "customers"
+  | "warehouses";
 
 export const masterResources = [
   {
@@ -49,6 +54,15 @@ export const masterResources = [
     editors: ["ADMIN", "SALES"],
     description: "Simpan data kontak pelanggan untuk proses penjualan.",
   },
+  {
+    resource: "warehouses",
+    label: "Gudang",
+    path: "/gudang",
+    short: "GD",
+    roles,
+    editors: ["ADMIN", "WAREHOUSE"],
+    description: "Kelola lokasi penyimpanan dan status gudang.",
+  },
 ] as const satisfies readonly {
   resource: MasterResource;
   label: string;
@@ -92,7 +106,8 @@ export type Product = {
   sellingPrice: string;
   minimumStock: string;
 };
-export type MasterRecord = Product | Reference | Partner;
+export type MasterRecord =
+  Product | Reference | Partner | (Reference & { address: string | null });
 export type MasterList<T = MasterRecord> = {
   items: T[];
   total: number;
