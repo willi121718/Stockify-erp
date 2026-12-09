@@ -1,6 +1,10 @@
 import { roles, type Role } from "@/features/auth/api";
 
 import { masterResources } from "@/features/master/resources";
+import {
+  operationReadRoles,
+  operations as inventoryOperations,
+} from "@/features/inventory/operation-types";
 
 const operations = ["WAREHOUSE", "MANAGER"] as const;
 
@@ -24,6 +28,16 @@ export const navigation: { label: string; items: NavItem[] }[] = [
     label: "Operasional",
     items: [
       { label: "Inventaris", short: "IV", path: "/inventaris", roles },
+      ...inventoryOperations.map((operation) => ({
+        ...operation,
+        roles: operationReadRoles,
+      })),
+      {
+        label: "Riwayat Stok",
+        short: "RS",
+        path: "/riwayat-stok",
+        roles: operationReadRoles,
+      },
       { label: "Pembelian", short: "PB", roles: [...operations, "PURCHASING"] },
       { label: "Penjualan", short: "PJ", roles: [...operations, "SALES"] },
     ],

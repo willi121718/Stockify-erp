@@ -11,7 +11,7 @@ export function ReferenceSelect({
   onSelect,
   filter = false,
 }: {
-  resource: "categories" | "units" | "warehouses";
+  resource: "categories" | "units" | "warehouses" | "products";
   label: string;
   name: string;
   selected?: Reference;
@@ -35,12 +35,20 @@ export function ReferenceSelect({
     });
     const timer = window.setTimeout(() => {
       setStatus("loading");
-      void request<MasterList<Reference>>(`/${resource}?${query}`, {
-        signal: controller.signal,
-      })
+      void request<MasterList<Reference & { sku?: string }>>(
+        `/${resource}?${query}`,
+        {
+          signal: controller.signal,
+        },
+      )
         .then((result) => {
           if (!controller.signal.aborted) {
-            setItems(result.items);
+            setItems(
+              result.items.map((item) => ({
+                ...item,
+                code: item.sku ?? item.code,
+              })),
+            );
             setStatus("ready");
           }
         })

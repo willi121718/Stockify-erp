@@ -38,7 +38,7 @@ Usulan berikut memerlukan penerimaan Project Manager. R = baca, C = buat, U = ub
 | Pergerakan stok | R | R | — | — | R |
 | Penerimaan barang | — | R/C/U/E (posting) | R (terkait pembelian) | — | R |
 | Pengeluaran barang | — | R/C/U/E (posting) | — | R (terkait penjualan) | R |
-| Transfer dan penyesuaian | — | R/C/U/E (posting) | — | — | R |
+| Stok awal, transfer, dan penyesuaian | R/C/U/E (posting dan pembatalan draf) | R/C/U/E (posting dan pembatalan draf) | — | — | R |
 | Dashboard, ringkasan keuangan, laporan, dan CSV | — | — | — | — | R/E (ekspor) |
 | Audit | — | — | — | — | R |
 

@@ -10,7 +10,15 @@ import {
 import { roleLabel, UsersPage } from "@/features/auth/users";
 import { ApiStatus } from "@/features/health/ApiStatus";
 import { visibleNavigation } from "@/features/shell/navigation";
-import { InventoryPage } from "@/features/inventory/InventoryPage";
+import {
+  InventoryPage,
+  StockHistoryPage,
+} from "@/features/inventory/InventoryPage";
+import { OperationsPage } from "@/features/inventory/OperationsPage";
+import {
+  canReadOperations,
+  operations,
+} from "@/features/inventory/operation-types";
 import { MasterPage } from "@/features/master/MasterPage";
 import { canReadMaster, masterResources } from "@/features/master/resources";
 import { Shell } from "@/features/shell/Shell";
@@ -231,6 +239,33 @@ export default function App() {
           <Route
             path="/inventaris"
             element={<InventoryPage key={user.role} role={user.role} />}
+          />
+          {operations.map((operation) => (
+            <Route
+              key={operation.type}
+              path={operation.path + "/:id?"}
+              element={
+                canReadOperations(user.role) ? (
+                  <OperationsPage
+                    key={operation.type + user.role}
+                    operation={operation}
+                    role={user.role}
+                  />
+                ) : (
+                  <RouteState type="forbidden" />
+                )
+              }
+            />
+          ))}
+          <Route
+            path="/riwayat-stok"
+            element={
+              canReadOperations(user.role) ? (
+                <StockHistoryPage role={user.role} />
+              ) : (
+                <RouteState type="forbidden" />
+              )
+            }
           />
           <Route path="*" element={<RouteState type="missing" />} />
         </Route>

@@ -13,7 +13,7 @@ MVP mencakup autentikasi dan RBAC, dashboard, data master produk dan mitra, perg
 
 ## Status
 
-Project Manager telah menerima WP-A01 sampai WP-C01 dan membuka Tahap C. WP-C02 menambahkan pengelolaan gudang, tampilan saldo dan pergerakan, serta service posting stok internal. Penerimaan WP-C02 oleh Project Manager masih menunggu.
+Project Manager telah menerima WP-A01 sampai WP-C02. WP-C03 menambahkan stok awal, penyesuaian berbasis hitungan, transfer gudang, dan riwayat stok dengan tautan dokumen. Penerimaan WP-C03 dan penutupan Tahap C menunggu Project Manager.
 
 ## Pengembangan lokal
 
@@ -56,6 +56,7 @@ Prisma Client digenerate saat instalasi. Jika diperlukan, jalankan `npm.cmd run 
 - [Ruang lingkup produk dan matriks akses](docs/PRODUCT_SCOPE.md)
 - [Master data, izin, dan kontrak API](docs/MASTER_DATA.md)
 - [Gudang, inventory engine, dan rekonsiliasi](docs/INVENTORY_ENGINE.md)
+- [Stok awal, penyesuaian, transfer, dan riwayat stok](docs/INVENTORY_OPERATIONS.md)
 - [Application shell dan navigasi](docs/APPLICATION_SHELL.md)
 - [Autentikasi, bootstrap admin, dan RBAC](docs/AUTHENTICATION.md)
 - [Database development dan batas akses](docs/DATABASE.md)

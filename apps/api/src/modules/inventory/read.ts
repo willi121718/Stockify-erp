@@ -28,14 +28,23 @@ function filters(
   warehouseId: string | undefined;
   productId: string | undefined;
   movementType: MovementType | undefined;
+  referenceType: string | undefined;
+  referenceId: string | undefined;
 } {
-  const { warehouseId, productId, movementType, ...list } = fields(query, [
+  const {
+    warehouseId,
+    productId,
+    movementType,
+    referenceType,
+    referenceId,
+    ...list
+  } = fields(query, [
     "page",
     "pageSize",
     "search",
     "warehouseId",
     "productId",
-    ...(movement ? ["movementType"] : []),
+    ...(movement ? ["movementType", "referenceType", "referenceId"] : []),
   ]);
   if (
     movementType !== undefined &&
@@ -44,11 +53,21 @@ function filters(
   ) {
     throw new AuthError(400, "Filter tipe pergerakan tidak valid.");
   }
+  if (
+    referenceType !== undefined &&
+    referenceType !== "OPENING_STOCK" &&
+    referenceType !== "STOCK_ADJUSTMENT" &&
+    referenceType !== "STOCK_TRANSFER"
+  )
+    throw new AuthError(400, "Tipe dokumen stok tidak valid.");
   return {
     list: listOptions(list),
     warehouseId: warehouseId === undefined ? undefined : userId(warehouseId),
     productId: productId === undefined ? undefined : userId(productId),
     movementType,
+    referenceType,
+    referenceId:
+      referenceId === undefined ? undefined : userId(referenceId).toLowerCase(),
   };
 }
 
@@ -86,6 +105,7 @@ export function inventoryBalances(
             id: true,
             ...balanceIdentity,
             quantityOnHand: true,
+            postingSequence: true,
             updatedAt: true,
           },
         }),
@@ -109,16 +129,22 @@ export function inventoryMovements(
 ) {
   const router = masterRouter("inventoryMovements", auth, origin);
   router.get("/", async (request, response) => {
-    const { list, warehouseId, productId, movementType } = filters(
-      request.query,
-      true,
-    );
+    const {
+      list,
+      warehouseId,
+      productId,
+      movementType,
+      referenceType,
+      referenceId,
+    } = filters(request.query, true);
     const product = searchProduct(list.search);
     const where = {
       organizationId: identityOf(response).organizationId,
       warehouseId,
       productId,
       movementType,
+      referenceType,
+      referenceId,
       balance: product ? { product } : undefined,
     };
     const [movements, total] = await database.$transaction(
@@ -127,7 +153,11 @@ export function inventoryMovements(
           where,
           skip: list.skip,
           take: list.pageSize,
-          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          orderBy: [
+            { createdAt: "desc" },
+            { postingSequence: "desc" },
+            { id: "desc" },
+          ],
           select: {
             id: true,
             movementType: true,

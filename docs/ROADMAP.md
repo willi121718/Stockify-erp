@@ -1,6 +1,6 @@
 # Roadmap Stockify ERP
 
-Roadmap berisi **18 work package** di tujuh tahap. Project Manager telah menerima WP-A01 sampai WP-C01, menutup Tahap A dan B, serta membuka Tahap C. Penerimaan WP-C02 oleh Project Manager masih menunggu. WP-C03 dan work package berikutnya belum dimulai.
+Roadmap berisi **18 work package** di tujuh tahap. Project Manager telah menerima WP-A01 sampai WP-C02 dan menutup Tahap A dan B. WP-C03 adalah work package terakhir Tahap C. Tahap D menunggu penerimaan WP-C03 serta penutupan Tahap C.
 
 ## Stage A — Product Planning & Architecture
 
@@ -73,7 +73,7 @@ Roadmap berisi **18 work package** di tujuh tahap. Project Manager telah menerim
 ### WP-C03: Inventory operations
 
 - **Tujuan** — Mengoperasikan stok per gudang dalam UI.
-- **Deliverable** — Transfer, penyesuaian beralasan, dan audit terkait dengan saldo serta pergerakan dari WP-C02.
+- **Deliverable** — Stok awal, transfer, penyesuaian berbasis hitungan, histori dokumen, dan tautan riwayat pergerakan ke dokumen.
 - **Dependensi** — WP-B04, WP-C02.
 - **Definition of Done** — Warehouse dapat mem-posting transfer dan penyesuaian yang valid sekali per dokumen. Manager dapat membacanya.
 - **Verifikasi** — Uji posting, penguncian akses, alasan wajib, retry, rollback dua sisi transfer, dan audit.

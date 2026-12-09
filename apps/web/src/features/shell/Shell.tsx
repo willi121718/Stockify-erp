@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { type Role, type User } from "@/features/auth/api";
 import { roleLabel } from "@/features/auth/users";
 import { masterResources } from "@/features/master/resources";
+import { operations } from "@/features/inventory/operation-types";
 import { visibleNavigation } from "./navigation";
 import { useSidebar, useTheme } from "./preferences";
 
@@ -34,7 +35,11 @@ function Navigation({
               <li key={item.label}>
                 {item.path ? (
                   <NavLink
-                    end
+                    end={
+                      !operations.some(
+                        (operation) => operation.path === item.path,
+                      )
+                    }
                     to={item.path}
                     onClick={onSelect}
                     aria-label={item.label}
@@ -105,6 +110,10 @@ function Brand({ compact = false }: { compact?: boolean }) {
 
 const pages: Record<string, string> = {
   "/inventaris": "Inventaris",
+  "/riwayat-stok": "Riwayat Stok",
+  ...Object.fromEntries(
+    operations.map((operation) => [operation.path, operation.label]),
+  ),
   ...Object.fromEntries(masterResources.map((item) => [item.path, item.label])),
   "/": "Dashboard",
   "/profil": "Profil saya",
@@ -201,7 +210,11 @@ export function Shell({
                 {organization ?? "Ruang kerja"}
               </p>
               <p className="truncate text-sm font-semibold">
-                {pages[location.pathname] ?? "Halaman"}
+                {pages[location.pathname] ??
+                  operations.find((operation) =>
+                    location.pathname.startsWith(operation.path + "/"),
+                  )?.label ??
+                  "Halaman"}
               </p>
             </div>
             <label className="sr-only" htmlFor="theme-select">

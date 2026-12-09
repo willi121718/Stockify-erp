@@ -20,6 +20,14 @@ it.each([
       "Inventaris",
       "Profil saya",
     ];
+    if (role === "ADMIN" || role === "WAREHOUSE" || role === "MANAGER") {
+      common.push(
+        "Stok Awal",
+        "Penyesuaian Stok",
+        "Transfer Gudang",
+        "Riwayat Stok",
+      );
+    }
     expect(items.map((item) => item.label).sort()).toEqual(
       [...common, ...roleItems].sort(),
     );

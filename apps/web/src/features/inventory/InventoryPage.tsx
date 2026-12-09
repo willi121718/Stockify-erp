@@ -1,10 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { formError, request, type Role } from "@/features/auth/api";
 import { fieldClass, panelClass } from "@/features/auth/credentials";
 import { PageHeader } from "@/features/shell/States";
 import { ReferenceSelect } from "@/features/master/ReferenceSelect";
 import type { MasterList, Reference } from "@/features/master/resources";
+import { canReadOperations, operations } from "./operation-types";
 
 type InventoryRow = {
   id: string;
@@ -18,6 +20,7 @@ type Movement = InventoryRow & {
   quantityAfter: string;
   movementType: "INCREASE" | "DECREASE";
   createdAt: string;
+  postingSequence: number;
   operationId: string;
   referenceType: string | null;
   referenceId: string | null;
@@ -30,6 +33,37 @@ const formatDate = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
 });
 const quantity = (value: string) => value.replace(".", ",");
+
+function movementDirection(row: Movement) {
+  const increase = row.movementType === "INCREASE";
+  if (row.referenceType === "OPENING_STOCK") return "Stok awal";
+  if (row.referenceType === "STOCK_ADJUSTMENT")
+    return increase ? "Penyesuaian masuk" : "Penyesuaian keluar";
+  if (row.referenceType === "STOCK_TRANSFER")
+    return increase ? "Transfer masuk" : "Transfer keluar";
+  return increase ? "Masuk" : "Keluar";
+}
+
+function MovementReference({ row }: { row: Movement }) {
+  const operation = operations.find((item) => item.type === row.referenceType);
+  if (operation && row.referenceId) {
+    return (
+      <Link
+        className="block break-all text-xs text-link hover:underline"
+        to={operation.path + "/" + row.referenceId}
+      >
+        {operation.label} · {row.referenceId}
+      </Link>
+    );
+  }
+  return (
+    <span className="block break-all text-xs text-muted">
+      {[row.referenceType, row.referenceId, row.referenceLine]
+        .filter(Boolean)
+        .join(" · ") || row.operationId}
+    </span>
+  );
+}
 
 function InventoryTable({
   rows,
@@ -103,8 +137,8 @@ function InventoryTable({
                 </td>
                 <td>{row.warehouse.name}</td>
                 <td className="whitespace-nowrap">
-                  {row.movementType === "INCREASE" ? "Masuk" : "Keluar"} ·{" "}
-                  {quantity(row.quantityDelta)} {row.product.unit.code}
+                  {movementDirection(row)} · {quantity(row.quantityDelta)}{" "}
+                  {row.product.unit.code}
                 </td>
                 <td className="whitespace-nowrap">
                   {quantity(row.quantityBefore)} / {quantity(row.quantityAfter)}
@@ -113,13 +147,10 @@ function InventoryTable({
                   <time dateTime={row.createdAt}>
                     {formatDate.format(new Date(row.createdAt))} WIB
                   </time>
-                  <span className="block break-all text-xs text-muted">
-                    {row.referenceType
-                      ? [row.referenceType, row.referenceId, row.referenceLine]
-                          .filter(Boolean)
-                          .join(" · ")
-                      : row.operationId}
+                  <span className="block text-xs text-muted">
+                    Urutan {row.postingSequence}
                   </span>
+                  <MovementReference row={row} />
                 </td>
                 <td>{row.actor.name}</td>
               </tr>
@@ -131,8 +162,18 @@ function InventoryTable({
   );
 }
 
-export function InventoryPage({ role }: { role: Role }) {
-  const canReadMovements = ["ADMIN", "WAREHOUSE", "MANAGER"].includes(role);
+export function InventoryPage({
+  role,
+  history = false,
+  referenceId,
+  referenceType,
+}: {
+  role: Role;
+  history?: boolean;
+  referenceId?: string;
+  referenceType?: string;
+}) {
+  const canReadMovements = canReadOperations(role);
   const [movements, setMovements] = useState(false);
   const [draft, setDraft] = useState("");
   const [search, setSearch] = useState("");
@@ -144,7 +185,7 @@ export function InventoryPage({ role }: { role: Role }) {
   const [list, setList] = useState<MasterList<Balance | Movement>>();
   const [error, setError] = useState("");
   const warehouseId = warehouse?.id;
-  const viewMovements = canReadMovements && movements;
+  const viewMovements = canReadMovements && (history || movements);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -155,6 +196,9 @@ export function InventoryPage({ role }: { role: Role }) {
     });
     if (warehouseId) query.set("warehouseId", warehouseId);
     if (viewMovements && movementType) query.set("movementType", movementType);
+    if (viewMovements && referenceId) query.set("referenceId", referenceId);
+    if (viewMovements && referenceType)
+      query.set("referenceType", referenceType);
     setList(undefined);
     setError("");
     void request<MasterList<Balance | Movement>>(
@@ -175,6 +219,8 @@ export function InventoryPage({ role }: { role: Role }) {
     movementType,
     page,
     pageSize,
+    referenceId,
+    referenceType,
     reload,
     search,
     viewMovements,
@@ -190,10 +236,20 @@ export function InventoryPage({ role }: { role: Role }) {
   return (
     <>
       <PageHeader
-        title="Inventaris"
-        description="Lihat saldo persediaan per produk dan gudang."
+        title={history ? "Riwayat Stok" : "Inventaris"}
+        description={
+          history ? undefined : "Lihat saldo persediaan per produk dan gudang."
+        }
       />
-      {canReadMovements && (
+      {history && referenceId && (
+        <Link
+          className="mb-4 inline-block text-sm text-link hover:underline"
+          to="/riwayat-stok"
+        >
+          Lihat semua pergerakan
+        </Link>
+      )}
+      {!history && canReadMovements && (
         <div
           className="mb-4 flex flex-wrap gap-2"
           role="group"
@@ -345,5 +401,20 @@ export function InventoryPage({ role }: { role: Role }) {
         )}
       </section>
     </>
+  );
+}
+
+export function StockHistoryPage({ role }: { role: Role }) {
+  const [query] = useSearchParams();
+  const id = query.get("referenceId") ?? undefined;
+  const type = query.get("referenceType") ?? undefined;
+  return (
+    <InventoryPage
+      key={String(id) + ":" + String(type)}
+      role={role}
+      history
+      referenceId={id}
+      referenceType={type}
+    />
   );
 }

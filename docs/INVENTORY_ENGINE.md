@@ -3,6 +3,8 @@
 
 WP-C02 menyediakan pengelolaan gudang dan tampilan **Inventaris** untuk saldo per produk dan gudang. Pengguna dengan izin pergerakan dapat membuka riwayat dan menyaring arah masuk atau keluar. Pencarian SKU atau nama produk, filter gudang, dan paginasi dijalankan oleh API.
 
+Alur pengguna untuk stok awal, hitungan fisik, transfer, dan riwayat dokumen dijelaskan di [panduan operasi stok](INVENTORY_OPERATIONS.md).
+
 ## Siklus gudang
 
 Admin dan Warehouse dapat membuat, mengubah, menonaktifkan, serta mengaktifkan kembali gudang. Kode dinormalisasi menjadi huruf kapital dan unik dalam organisasi. Alamat dan deskripsi opsional. Gudang maupun produk hanya dapat dinonaktifkan jika seluruh saldo terkait nol. Data master dan referensi yang sudah tercatat dipertahankan untuk histori.

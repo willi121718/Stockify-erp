@@ -56,6 +56,13 @@ model User {
 
   stockMovements StockMovement[]
 
+  adjustmentsCreated   StockAdjustment[] @relation("AdjustmentCreator")
+  adjustmentsPosted    StockAdjustment[] @relation("AdjustmentPoster")
+  adjustmentsCancelled StockAdjustment[] @relation("AdjustmentCanceller")
+  transfersCreated     StockTransfer[]   @relation("TransferCreator")
+  transfersPosted      StockTransfer[]   @relation("TransferPoster")
+  transfersCancelled   StockTransfer[]   @relation("TransferCanceller")
+
   @@unique([organizationId, id])
   @@index([organizationId, role, isActive])
   @@map("user")
@@ -131,6 +138,9 @@ model Product {
 
   balances InventoryBalance[]
 
+  adjustmentItems StockAdjustmentItem[]
+  transferItems   StockTransferItem[]
+
   @@unique([organizationId, id])
   @@unique([organizationId, sku])
   @@index([organizationId, categoryId, isActive])
@@ -198,6 +208,10 @@ model Warehouse {
   organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   balances       InventoryBalance[]
 
+  adjustments       StockAdjustment[]
+  outgoingTransfers StockTransfer[]   @relation("TransferSource")
+  incomingTransfers StockTransfer[]   @relation("TransferDestination")
+
   @@unique([organizationId, id])
   @@unique([organizationId, code])
   @@map("warehouse")
@@ -247,6 +261,111 @@ model StockMovement {
   @@index([organizationId, createdAt, id])
   @@index([organizationId, productId, createdAt])
   @@index([organizationId, performedBy])
+  @@index([organizationId, referenceType, referenceId])
   @@map("stock_movement")
+  @@schema("stockify")
+}
+
+enum InventoryDocumentStatus {
+  DRAFT
+  POSTED
+  CANCELLED
+
+  @@map("inventory_document_status")
+  @@schema("stockify")
+}
+
+enum AdjustmentType {
+  OPENING_STOCK
+  STOCK_ADJUSTMENT
+
+  @@map("adjustment_type")
+  @@schema("stockify")
+}
+
+model StockAdjustment {
+  id             String                  @id @default(uuid()) @db.Uuid
+  organizationId Int                     @map("organization_id") @db.SmallInt
+  warehouseId    String                  @map("warehouse_id") @db.Uuid
+  operationType  AdjustmentType          @map("operation_type")
+  status         InventoryDocumentStatus @default(DRAFT)
+  reason         String                  @db.VarChar(240)
+  notes          String?                 @db.VarChar(500)
+  version        Int                     @default(1)
+  createdBy      String                  @map("created_by") @db.Uuid
+  postedBy       String?                 @map("posted_by") @db.Uuid
+  cancelledBy    String?                 @map("cancelled_by") @db.Uuid
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  postedAt       DateTime?               @map("posted_at") @db.Timestamptz(3)
+  cancelledAt    DateTime?               @map("cancelled_at") @db.Timestamptz(3)
+  warehouse      Warehouse               @relation(fields: [organizationId, warehouseId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  creator        User                    @relation("AdjustmentCreator", fields: [organizationId, createdBy], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  poster         User?                   @relation("AdjustmentPoster", fields: [organizationId, postedBy], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  canceller      User?                   @relation("AdjustmentCanceller", fields: [organizationId, cancelledBy], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  items          StockAdjustmentItem[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, operationType, status, createdAt, id])
+  @@index([organizationId, warehouseId, createdAt])
+  @@map("stock_adjustment")
+  @@schema("stockify")
+}
+
+model StockAdjustmentItem {
+  organizationId   Int             @map("organization_id") @db.SmallInt
+  adjustmentId     String          @map("adjustment_id") @db.Uuid
+  productId        String          @map("product_id") @db.Uuid
+  countedQuantity  Decimal         @map("counted_quantity") @db.Decimal(18, 3)
+  expectedQuantity Decimal         @map("expected_quantity") @db.Decimal(18, 3)
+  expectedSequence Int             @map("expected_sequence")
+  adjustment       StockAdjustment @relation(fields: [organizationId, adjustmentId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  product          Product         @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([organizationId, adjustmentId, productId])
+  @@map("stock_adjustment_item")
+  @@schema("stockify")
+}
+
+model StockTransfer {
+  id                     String                  @id @default(uuid()) @db.Uuid
+  organizationId         Int                     @map("organization_id") @db.SmallInt
+  sourceWarehouseId      String                  @map("source_warehouse_id") @db.Uuid
+  destinationWarehouseId String                  @map("destination_warehouse_id") @db.Uuid
+  status                 InventoryDocumentStatus @default(DRAFT)
+  notes                  String?                 @db.VarChar(500)
+  version                Int                     @default(1)
+  createdBy              String                  @map("created_by") @db.Uuid
+  postedBy               String?                 @map("posted_by") @db.Uuid
+  cancelledBy            String?                 @map("cancelled_by") @db.Uuid
+  createdAt              DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  postedAt               DateTime?               @map("posted_at") @db.Timestamptz(3)
+  cancelledAt            DateTime?               @map("cancelled_at") @db.Timestamptz(3)
+  sourceWarehouse        Warehouse               @relation("TransferSource", fields: [organizationId, sourceWarehouseId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  destinationWarehouse   Warehouse               @relation("TransferDestination", fields: [organizationId, destinationWarehouseId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  creator                User                    @relation("TransferCreator", fields: [organizationId, createdBy], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  poster                 User?                   @relation("TransferPoster", fields: [organizationId, postedBy], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  canceller              User?                   @relation("TransferCanceller", fields: [organizationId, cancelledBy], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  items                  StockTransferItem[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, status, createdAt, id])
+  @@index([organizationId, sourceWarehouseId, createdAt])
+  @@index([organizationId, destinationWarehouseId, createdAt])
+  @@map("stock_transfer")
+  @@schema("stockify")
+}
+
+model StockTransferItem {
+  organizationId Int           @map("organization_id") @db.SmallInt
+  transferId     String        @map("transfer_id") @db.Uuid
+  productId      String        @map("product_id") @db.Uuid
+  quantity       Decimal       @db.Decimal(18, 3)
+  transfer       StockTransfer @relation(fields: [organizationId, transferId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  product        Product       @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([organizationId, transferId, productId])
+  @@map("stock_transfer_item")
   @@schema("stockify")
 }
