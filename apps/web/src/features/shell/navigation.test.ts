@@ -2,47 +2,27 @@ import { expect, it } from "vitest";
 import { visibleNavigation } from "./navigation";
 
 it.each([
-  ["ADMIN", ["Dashboard", "Produk", "Gudang", "Pengguna", "Profil saya"]],
-  [
-    "WAREHOUSE",
-    [
-      "Dashboard",
-      "Produk",
-      "Gudang",
-      "Inventaris",
-      "Pembelian",
-      "Penjualan",
-      "Profil saya",
-    ],
-  ],
-  [
-    "PURCHASING",
-    ["Dashboard", "Produk", "Pemasok", "Gudang", "Pembelian", "Profil saya"],
-  ],
-  [
-    "SALES",
-    ["Dashboard", "Produk", "Pelanggan", "Gudang", "Penjualan", "Profil saya"],
-  ],
-  [
-    "MANAGER",
-    [
-      "Dashboard",
-      "Produk",
-      "Gudang",
-      "Inventaris",
-      "Pembelian",
-      "Penjualan",
-      "Laporan",
-      "Audit log",
-      "Profil saya",
-    ],
-  ],
-] as const)("menerapkan menu baseline untuk %s", (role, expected) => {
+  ["ADMIN", ["Pemasok", "Pelanggan", "Pengguna"]],
+  ["WAREHOUSE", ["Inventaris", "Pembelian", "Penjualan"]],
+  ["PURCHASING", ["Pemasok", "Pembelian"]],
+  ["SALES", ["Pelanggan", "Penjualan"]],
+  ["MANAGER", ["Inventaris", "Pembelian", "Penjualan", "Laporan", "Audit log"]],
+] as const)("menerapkan menu master WP-C01 untuk %s", (role, roleItems) => {
   const items = visibleNavigation(role).flatMap((group) => group.items);
-  expect(items.map((item) => item.label)).toEqual(expected);
-  expect(items.filter((item) => item.path).map((item) => item.label)).toEqual(
-    role === "ADMIN"
-      ? ["Dashboard", "Pengguna", "Profil saya"]
-      : ["Dashboard", "Profil saya"],
+  const common = [
+    "Dashboard",
+    "Produk",
+    "Kategori",
+    "Satuan",
+    "Gudang",
+    "Profil saya",
+  ];
+  expect(items.map((item) => item.label).sort()).toEqual(
+    [...common, ...roleItems].sort(),
+  );
+  expect(items.find((item) => item.label === "Gudang")?.path).toBeUndefined();
+  expect(items.find((item) => item.label === "Produk")?.path).toBe("/produk");
+  expect(items.find((item) => item.label === "Pemasok")?.path).toBe(
+    role === "ADMIN" || role === "PURCHASING" ? "/pemasok" : undefined,
   );
 });

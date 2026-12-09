@@ -20,7 +20,10 @@ export function PageHeader({
 }
 
 const messages = {
-  forbidden: ["Akses ditolak", "Halaman ini khusus admin."],
+  forbidden: [
+    "Akses ditolak",
+    "Akun Anda tidak memiliki izin untuk halaman ini.",
+  ],
   missing: ["Halaman tidak ditemukan", "Alamat yang dibuka tidak tersedia."],
 } as const;
 

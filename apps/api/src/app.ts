@@ -6,6 +6,9 @@ import { createReadyRoutes } from "./modules/health/ready.routes.js";
 import type { PrismaClient } from "./generated/prisma/client.js";
 import { AuthError } from "./modules/auth/policy.js";
 import { authRoutes } from "./modules/auth/routes.js";
+import { referenceRoutes } from "./modules/master/references.js";
+import { productRoutes } from "./modules/master/products.js";
+import { partnerRoutes } from "./modules/master/partners.js";
 import { userRoutes } from "./modules/users/routes.js";
 
 const handleError: ErrorRequestHandler = (error, _request, response, next) => {
@@ -52,6 +55,20 @@ export function createApp(
     const { router, auth } = authRoutes(database, webOrigin);
     app.use("/api/auth", router);
     app.use("/api/users", userRoutes(database, auth, webOrigin));
+    app.use(
+      "/api/categories",
+      referenceRoutes(database, auth, webOrigin, "categories"),
+    );
+    app.use("/api/units", referenceRoutes(database, auth, webOrigin, "units"));
+    app.use("/api/products", productRoutes(database, auth, webOrigin));
+    app.use(
+      "/api/suppliers",
+      partnerRoutes(database, auth, webOrigin, "suppliers"),
+    );
+    app.use(
+      "/api/customers",
+      partnerRoutes(database, auth, webOrigin, "customers"),
+    );
   } else {
     app.use(["/api/auth", "/api/users"], (_request, response) => {
       response

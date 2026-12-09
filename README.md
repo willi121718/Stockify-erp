@@ -13,7 +13,7 @@ MVP mencakup autentikasi dan RBAC, dashboard, data master produk dan mitra, perg
 
 ## Status
 
-Project Manager telah menerima WP-A01 sampai WP-B03. WP-B04 menyediakan application shell dan menunggu penerimaan Project Manager. Kesiapan untuk penggunaan komersial memerlukan verifikasi lanjutan.
+Project Manager telah menerima WP-A01 sampai WP-B04 dan membuka Tahap C. WP-C01 telah diverifikasi pada Supabase development dan menunggu penerimaan Project Manager. Kesiapan untuk penggunaan komersial memerlukan verifikasi lanjutan.
 
 ## Pengembangan lokal
 
@@ -54,6 +54,7 @@ Prisma Client digenerate saat instalasi. Jika diperlukan, jalankan `npm.cmd run 
 ## Dokumentasi
 
 - [Ruang lingkup produk dan matriks akses](docs/PRODUCT_SCOPE.md)
+- [Master data, izin, dan kontrak API](docs/MASTER_DATA.md)
 - [Application shell dan navigasi](docs/APPLICATION_SHELL.md)
 - [Autentikasi, bootstrap admin, dan RBAC](docs/AUTHENTICATION.md)
 - [Database development dan batas akses](docs/DATABASE.md)

@@ -1,5 +1,7 @@
 import { roles, type Role } from "@/features/auth/api";
 
+import { masterResources } from "@/features/master/resources";
+
 const operations = ["WAREHOUSE", "MANAGER"] as const;
 
 export type NavItem = {
@@ -16,12 +18,7 @@ export const navigation: { label: string; items: NavItem[] }[] = [
   },
   {
     label: "Master data",
-    items: [
-      { label: "Produk", short: "PR", roles },
-      { label: "Pemasok", short: "PM", roles: ["PURCHASING"] },
-      { label: "Pelanggan", short: "PL", roles: ["SALES"] },
-      { label: "Gudang", short: "GD", roles },
-    ],
+    items: [...masterResources, { label: "Gudang", short: "GD", roles }],
   },
   {
     label: "Operasional",

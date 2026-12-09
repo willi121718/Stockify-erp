@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
 import { type Role, type User } from "@/features/auth/api";
 import { roleLabel } from "@/features/auth/users";
+import { masterResources } from "@/features/master/resources";
 import { visibleNavigation } from "./navigation";
 import { useSidebar, useTheme } from "./preferences";
 
@@ -103,6 +104,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
 }
 
 const pages: Record<string, string> = {
+  ...Object.fromEntries(masterResources.map((item) => [item.path, item.label])),
   "/": "Dashboard",
   "/profil": "Profil saya",
   "/pengguna": "Pengguna",

@@ -26,7 +26,9 @@ export const publicUser = {
 } satisfies Prisma.UserSelect;
 
 type Database = PrismaClient | Prisma.TransactionClient;
-export type Identity = NonNullable<Awaited<ReturnType<typeof findSession>>>;
+export type Identity = Awaited<
+  ReturnType<ReturnType<typeof createAuthService>["requireSession"]>
+>;
 
 function findSession(database: Database, tokenHash: string) {
   return database.session.findUnique({
@@ -36,7 +38,10 @@ function findSession(database: Database, tokenHash: string) {
       expiresAt: { gt: new Date() },
       user: { isActive: true },
     },
-    select: { id: true, user: { select: publicUser } },
+    select: {
+      id: true,
+      user: { select: { ...publicUser, organizationId: true } },
+    },
   });
 }
 
@@ -61,7 +66,8 @@ export function createAuthService(database: PrismaClient) {
         ? await findSession(database, hashToken(token))
         : null;
       if (!identity) throw invalidSession();
-      return identity;
+      const { organizationId, ...user } = identity.user;
+      return { id: identity.id, user, organizationId };
     },
 
     async login(email: string, password: string) {

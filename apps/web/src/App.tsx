@@ -10,6 +10,8 @@ import {
 import { roleLabel, UsersPage } from "@/features/auth/users";
 import { ApiStatus } from "@/features/health/ApiStatus";
 import { visibleNavigation } from "@/features/shell/navigation";
+import { MasterPage } from "@/features/master/MasterPage";
+import { canReadMaster, masterResources } from "@/features/master/resources";
 import { Shell } from "@/features/shell/Shell";
 import { PageHeader, RouteState } from "@/features/shell/States";
 
@@ -208,6 +210,23 @@ export default function App() {
               )
             }
           />
+          {masterResources.map((spec) => (
+            <Route
+              key={spec.resource}
+              path={spec.path}
+              element={
+                canReadMaster(spec, user.role) ? (
+                  <MasterPage
+                    key={spec.resource}
+                    spec={spec}
+                    role={user.role}
+                  />
+                ) : (
+                  <RouteState type="forbidden" />
+                )
+              }
+            />
+          ))}
           <Route path="*" element={<RouteState type="missing" />} />
         </Route>
       </Routes>
