@@ -35,7 +35,11 @@ export function authRoutes(database: PrismaClient, webOrigin: string) {
 
   router.get("/me", async (request, response) => {
     const { user } = await auth.requireSession(sessionToken(request));
-    response.json({ user });
+    const organization = await database.organization.findUnique({
+      where: { id: 1 },
+      select: { name: true },
+    });
+    response.json({ user, organization });
   });
 
   router.post("/change-password", async (request, response) => {

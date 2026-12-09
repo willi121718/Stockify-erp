@@ -116,12 +116,12 @@ export function UsersPage({
     <div className="space-y-5">
       <h2 className="text-2xl font-semibold">Kelola pengguna</h2>
       {notice && (
-        <p role="status" className="text-sm text-teal-900">
+        <p role="status" className="text-sm text-link">
           {notice}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-800">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
@@ -132,7 +132,10 @@ export function UsersPage({
             Memuat pengguna…
           </p>
         )}
-        <ul className="mt-2 divide-y divide-slate-200">
+        {users?.length === 0 && (
+          <p className="mt-3 text-sm text-muted">Belum ada pengguna.</p>
+        )}
+        <ul className="mt-2 divide-y divide-line">
           {users?.map((user) => (
             <li
               key={user.id}
@@ -140,8 +143,8 @@ export function UsersPage({
             >
               <div className="min-w-0">
                 <p className="font-medium">{user.name}</p>
-                <p className="break-all text-sm text-slate-600">{user.email}</p>
-                <p className="text-xs text-slate-600">
+                <p className="break-all text-sm text-muted">{user.email}</p>
+                <p className="text-xs text-muted">
                   {roleLabel(user.role)} ·{" "}
                   {user.isActive ? "Aktif" : "Nonaktif"}
                 </p>
@@ -191,7 +194,7 @@ export function UsersPage({
           </form>
           <form
             aria-label="Reset password"
-            className="mt-5 space-y-3 border-t border-slate-200 pt-4"
+            className="mt-5 space-y-3 border-t border-line pt-4"
             onSubmit={submit("reset")}
           >
             <label className="block space-y-1 text-sm font-medium">
@@ -251,7 +254,7 @@ export function UsersPage({
               required
             />
           </label>
-          <p className="text-sm text-slate-600">Gunakan minimal 15 karakter.</p>
+          <p className="text-sm text-muted">Gunakan minimal 15 karakter.</p>
           <Button type="submit" disabled={busy}>
             Buat akun
           </Button>

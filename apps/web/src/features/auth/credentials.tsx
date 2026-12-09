@@ -3,9 +3,9 @@ import { Button } from "@/components/ui/button";
 import { formError, send, type User } from "./api";
 
 export const fieldClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-950 outline-none focus-visible:ring-2 focus-visible:ring-teal-600";
+  "w-full rounded-md border border-input bg-panel px-3 py-2 text-ink outline-none focus-visible:ring-2 focus-visible:ring-ring";
 export const panelClass =
-  "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7";
+  "rounded-2xl border border-line bg-panel p-5 shadow-sm sm:p-7";
 
 export function LoginForm({ onLogin }: { onLogin: (user: User) => void }) {
   const [busy, setBusy] = useState(false);
@@ -56,7 +56,7 @@ export function LoginForm({ onLogin }: { onLogin: (user: User) => void }) {
           />
         </label>
         {error && (
-          <p role="alert" className="text-sm text-red-800">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}
@@ -98,7 +98,7 @@ export function PasswordForm({ onChanged }: { onChanged: () => void }) {
   return (
     <section className={panelClass}>
       <h2 className="text-xl font-semibold">Ganti password</h2>
-      <p className="mt-2 text-sm text-slate-600">
+      <p className="mt-2 text-sm text-muted">
         Gunakan minimal 15 karakter. Masuk kembali setelah password diganti.
       </p>
       <form className="mt-5 space-y-4" onSubmit={submit}>
@@ -138,7 +138,7 @@ export function PasswordForm({ onChanged }: { onChanged: () => void }) {
           />
         </label>
         {error && (
-          <p role="alert" className="text-sm text-red-800">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}

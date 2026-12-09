@@ -1,25 +1,57 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4f8f7;
-  --primary: #115e59;
+  color-scheme: light;
+  --background: #f1f4f9;
+  --panel: #ffffff;
+  --ink: #15213a;
+  --muted: #475569;
+  --line: #d5ddea;
+  --primary: #4338ca;
   --primary-foreground: #ffffff;
-  --input: #cbd5e1;
-  --accent: #e7f3f0;
-  --ring: #168078;
+  --input: #b6c2d2;
+  --accent: #eef0ff;
+  --ring: #4f46e5;
+  --link: #3730a3;
+  --danger: #a8212e;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0d1424;
+  --panel: #162135;
+  --ink: #f1f5f9;
+  --muted: #adc0d8;
+  --line: #35445e;
+  --primary: #a5b4fc;
+  --primary-foreground: #151444;
+  --input: #667997;
+  --accent: #243153;
+  --ring: #a5b4fc;
+  --link: #bbc7ff;
+  --danger: #ffabb1;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-input: var(--input);
   --color-accent: var(--accent);
   --color-ring: var(--ring);
+  --color-link: var(--link);
+  --color-danger: var(--danger);
 }
 
 @layer base {
   body {
-    @apply bg-background text-slate-900 antialiased;
+    @apply bg-background text-ink antialiased;
+  }
+  :where(a, button, summary, input, select):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
   }
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes } from "react-router";
 import { Button } from "@/components/ui/button";
 import { ApiError, request, send, type User } from "@/features/auth/api";
@@ -9,21 +9,138 @@ import {
 } from "@/features/auth/credentials";
 import { roleLabel, UsersPage } from "@/features/auth/users";
 import { ApiStatus } from "@/features/health/ApiStatus";
+import { visibleNavigation } from "@/features/shell/navigation";
+import { Shell } from "@/features/shell/Shell";
+import { PageHeader, RouteState } from "@/features/shell/States";
+
+type Session = { user: User; organization?: { name: string } };
+
+function Dashboard({
+  user,
+  organization,
+}: {
+  user: User;
+  organization?: string;
+}) {
+  const planned = visibleNavigation(user.role)
+    .flatMap((group) => group.items)
+    .filter((item) => !item.path);
+  return (
+    <>
+      <PageHeader
+        title="Dashboard"
+        description="Informasi ruang kerja dan akses yang tersedia."
+      />
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <div className="grid content-start gap-5">
+          <section className={panelClass}>
+            <p className="text-xs font-semibold uppercase tracking-[0.15em] text-link">
+              Ruang kerja
+            </p>
+            <h2 className="mt-3 break-words text-2xl font-semibold tracking-tight">
+              Halo, {user.name}
+            </h2>
+            <dl className="mt-5 grid gap-4 border-t border-line pt-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-muted">Organisasi</dt>
+                <dd className="mt-1 break-words font-medium">
+                  {organization ?? "Memuat identitas organisasi"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Role</dt>
+                <dd className="mt-1 font-medium">{roleLabel(user.role)}</dd>
+              </div>
+            </dl>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Button asChild>
+                <Link to="/profil">Lihat profil</Link>
+              </Button>
+              {user.role === "ADMIN" && (
+                <Button asChild variant="outline">
+                  <Link to="/pengguna">Kelola pengguna</Link>
+                </Button>
+              )}
+            </div>
+          </section>
+          <section className={panelClass}>
+            <h2 className="font-semibold">Ketersediaan modul</h2>
+            <ul className="mt-3 divide-y divide-line">
+              {planned.map((item) => (
+                <li
+                  key={item.label}
+                  className="flex flex-wrap justify-between gap-1 py-2 text-sm"
+                >
+                  <span>{item.label}</span>
+                  <span className="text-muted">Segera hadir</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+        <div className="grid content-start gap-5 sm:grid-cols-2 xl:grid-cols-1">
+          <ApiStatus />
+          <ApiStatus readiness />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Profile({
+  user,
+  organization,
+}: {
+  user: User;
+  organization?: string;
+}) {
+  return (
+    <>
+      <PageHeader
+        title="Profil saya"
+        description="Identitas akun dari sesi aktif."
+      />
+      <section className={`${panelClass} max-w-xl`}>
+        <dl className="grid gap-5 sm:grid-cols-2">
+          {[
+            ["Nama", user.name],
+            ["Email", user.email],
+            ["Role", roleLabel(user.role)],
+            ["Organisasi", organization ?? "Belum tersedia"],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-xs font-medium text-muted">{label}</dt>
+              <dd className="mt-1 break-words text-sm font-semibold">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <Button asChild variant="outline" className="mt-6">
+          <Link to="/ganti-password">Ganti password</Link>
+        </Button>
+      </section>
+    </>
+  );
+}
 
 export default function App() {
-  const [user, setUser] = useState<User | null>();
+  const [session, setSession] = useState<Session | null>();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const user = session?.user;
+  const organization = session?.organization?.name;
 
   const restore = useCallback(async (signal?: AbortSignal) => {
     setError("");
     try {
-      const result = await request<{ user: User }>("/auth/me", { signal });
-      if (!signal?.aborted) setUser(result.user);
+      const result = await request<Session>("/auth/me", { signal });
+      if (!signal?.aborted) setSession(result);
     } catch (failure) {
       if (signal?.aborted) return;
-      if (failure instanceof ApiError && failure.status === 401) setUser(null);
+      if (failure instanceof ApiError && failure.status === 401)
+        setSession(null);
       else setError("Sesi tidak dapat diperiksa. Coba lagi.");
     }
   }, []);
@@ -39,7 +156,7 @@ export default function App() {
     setError("");
     try {
       await send("/auth/logout", "POST");
-      setUser(null);
+      setSession(null);
       setNotice("");
     } catch {
       setError("Keluar gagal. Coba lagi.");
@@ -48,144 +165,125 @@ export default function App() {
     }
   }
 
-  function protectedPage(
-    content: (identity: User) => ReactNode,
-    passwordPage = false,
-  ) {
-    if (!user) return <Navigate to="/login" replace />;
-    if (user.mustChangePassword && !passwordPage)
-      return <Navigate to="/ganti-password" replace />;
-    return content(user);
+  const password = (
+    <PasswordForm
+      onChanged={() => {
+        setNotice("Password diganti. Silakan masuk kembali.");
+        setSession(null);
+      }}
+    />
+  );
+
+  if (user && !user.mustChangePassword) {
+    return (
+      <Routes>
+        <Route path="/login" element={<Navigate to="/" replace />} />
+        <Route
+          element={
+            <Shell
+              user={user}
+              organization={organization}
+              busy={busy}
+              error={error}
+              onLogout={() => void logout()}
+            />
+          }
+        >
+          <Route
+            index
+            element={<Dashboard user={user} organization={organization} />}
+          />
+          <Route
+            path="/profil"
+            element={<Profile user={user} organization={organization} />}
+          />
+          <Route path="/ganti-password" element={password} />
+          <Route
+            path="/pengguna"
+            element={
+              user.role === "ADMIN" ? (
+                <UsersPage me={user} onSessionChanged={() => void restore()} />
+              ) : (
+                <RouteState type="forbidden" />
+              )
+            }
+          />
+          <Route path="*" element={<RouteState type="missing" />} />
+        </Route>
+      </Routes>
+    );
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-5 py-8 sm:px-10 sm:py-12">
-      <header className="mb-7 space-y-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
-          Stockify ERP
-        </h1>
-        <p className="text-sm text-slate-700">
-          Aplikasi manajemen distributor barang.
-        </p>
-      </header>
+    <main className="mx-auto w-full max-w-lg px-5 py-12">
+      <PageHeader
+        title="Stockify ERP"
+        description="Aplikasi manajemen distributor barang."
+      />
       {notice && (
-        <p role="status" className="mb-4 text-sm text-teal-900">
+        <p role="status" className="mb-4 text-sm text-link">
           {notice}
         </p>
       )}
       {error && (
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-sm text-red-800">
+        <div className="mb-4 space-y-3">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
-          {user === undefined && (
+          {session === undefined && (
             <Button type="button" onClick={() => void restore()}>
               Coba lagi
             </Button>
           )}
         </div>
       )}
-      {user === undefined ? (
+      {session === undefined ? (
         !error && (
-          <p role="status" className="text-sm text-slate-700">
+          <p role="status" className="text-sm text-muted">
             Memeriksa sesi…
           </p>
         )
+      ) : user ? (
+        <Routes>
+          <Route
+            path="/ganti-password"
+            element={
+              <>
+                {password}
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-4"
+                  disabled={busy}
+                  onClick={() => void logout()}
+                >
+                  Keluar
+                </Button>
+              </>
+            }
+          />
+          <Route path="*" element={<Navigate to="/ganti-password" replace />} />
+        </Routes>
       ) : (
-        <>
-          {user && (
-            <nav
-              aria-label="Akun"
-              className="mb-6 flex flex-wrap items-center gap-3 text-sm"
-            >
-              {!user.mustChangePassword && (
-                <Link className="underline" to="/">
-                  Beranda
-                </Link>
-              )}
-              {!user.mustChangePassword && user.role === "ADMIN" && (
-                <Link className="underline" to="/pengguna">
-                  Kelola pengguna
-                </Link>
-              )}
-              <Link className="underline" to="/ganti-password">
-                Ganti password
-              </Link>
-              <Button
-                variant="outline"
-                type="button"
-                disabled={busy}
-                onClick={() => void logout()}
-              >
-                {busy ? "Memproses…" : "Keluar"}
-              </Button>
-            </nav>
-          )}
-          <Routes>
-            <Route
-              path="/login"
-              element={
-                user ? (
-                  <Navigate
-                    to={user.mustChangePassword ? "/ganti-password" : "/"}
-                    replace
-                  />
-                ) : (
-                  <LoginForm
-                    onLogin={(identity) => {
-                      setNotice("");
-                      setUser(identity);
-                    }}
-                  />
-                )
-              }
-            />
-            <Route
-              path="/"
-              element={protectedPage((identity) => (
-                <>
-                  <section className={`${panelClass} mb-5`}>
-                    <h2 className="text-xl font-semibold">
-                      Halo, {identity.name}
-                    </h2>
-                    <p className="mt-2 text-sm text-slate-600">
-                      {roleLabel(identity.role)}
-                    </p>
-                  </section>
-                  <ApiStatus />
-                </>
-              ))}
-            />
-            <Route
-              path="/ganti-password"
-              element={protectedPage(
-                () => (
-                  <PasswordForm
-                    onChanged={() => {
-                      setNotice("Password diganti. Silakan masuk kembali.");
-                      setUser(null);
-                    }}
-                  />
-                ),
-                true,
-              )}
-            />
-            <Route
-              path="/pengguna"
-              element={protectedPage((identity) =>
-                identity.role === "ADMIN" ? (
-                  <UsersPage
-                    me={identity}
-                    onSessionChanged={() => void restore()}
-                  />
-                ) : (
-                  <p role="alert">Akses ditolak. Halaman ini khusus admin.</p>
-                ),
-              )}
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </>
+        <Routes>
+          <Route
+            path="/login"
+            element={
+              <LoginForm
+                onLogin={(identity) => {
+                  setNotice("");
+                  if (identity.mustChangePassword)
+                    setSession({ user: identity });
+                  else {
+                    setSession(undefined);
+                    void restore();
+                  }
+                }}
+              />
+            }
+          />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
       )}
     </main>
   );
