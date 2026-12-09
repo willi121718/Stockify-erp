@@ -13,7 +13,39 @@ MVP mencakup autentikasi dan RBAC, dashboard, data master produk dan mitra, perg
 
 ## Status
 
-WP-A01 menyiapkan dokumentasi baseline dan menunggu penerimaan Project Manager. Implementasi aplikasi dimulai pada WP-B01. Kesiapan untuk penggunaan komersial memerlukan verifikasi lanjutan.
+Project Manager telah menerima WP-A01. WP-B01 menyediakan fondasi fullstack lokal dan menunggu penerimaan Project Manager. Kesiapan untuk penggunaan komersial memerlukan verifikasi lanjutan.
+
+## Pengembangan lokal
+
+Gunakan Node.js 24 dan npm 11. Jalankan perintah dari root repositori di PowerShell. `npm.cmd` menjalankan npm tanpa bergantung pada izin eksekusi skrip PowerShell.
+
+```powershell
+npm.cmd ci
+if (-not (Test-Path apps/web/.env)) { Copy-Item apps/web/.env.example apps/web/.env }
+if (-not (Test-Path apps/api/.env)) { Copy-Item apps/api/.env.example apps/api/.env }
+npm.cmd run dev
+```
+
+Salin template jika file `.env` workspace belum tersedia. Kedua layanan juga memiliki nilai default untuk pengembangan lokal.
+
+| Konfigurasi | Default | Kegunaan |
+| --- | --- | --- |
+| `apps/web/.env` · `VITE_API_URL` | `http://localhost:3001` | Base URL publik API yang digunakan browser |
+| `apps/api/.env` · `PORT` | `3001` | Port Express |
+| `apps/api/.env` · `WEB_ORIGIN` | `http://localhost:5173` | Satu origin browser yang diizinkan oleh CORS |
+
+Buka frontend di `http://localhost:5173`. Jika port API berubah, sesuaikan `PORT` dan `VITE_API_URL`. Untuk mengganti port Vite, jalankan `npm.cmd run dev -w @stockify/web -- --port 5174` dan `npm.cmd run dev -w @stockify/api` di terminal terpisah, lalu sesuaikan `WEB_ORIGIN` menjadi `http://localhost:5174` sebelum menyalakan API.
+
+`GET http://localhost:3001/api/health` mengembalikan HTTP 200 dengan `{"status":"ok","service":"stockify-api"}` saat proses API berjalan. Halaman awal memeriksa endpoint ini langsung dari browser. Kedua layanan berjalan secara lokal tanpa dependensi database.
+
+```powershell
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd test
+npm.cmd run build
+```
+
+Build menghasilkan `apps/web/dist` dan `apps/api/dist`. Setelah build, jalankan API terkompilasi dengan `npm.cmd run start -w @stockify/api`. Frontend menggunakan `VITE_API_URL` yang tersedia saat build.
 
 ## Dokumentasi
 
