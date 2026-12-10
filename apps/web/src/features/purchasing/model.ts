@@ -82,7 +82,14 @@ export type Receipt = Header & {
   order: Location & { id: string; number: string };
 };
 export type ReceiptDetail = Receipt & {
-  items: (Line & { receivedQuantity: string })[];
+  items: (Line & {
+    receivedQuantity: string;
+    movement: {
+      id: string;
+      operationId: string;
+      postingSequence: number;
+    } | null;
+  })[];
   creator: Actor;
   poster: Actor | null;
   canceller: Actor | null;

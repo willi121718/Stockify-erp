@@ -191,6 +191,33 @@ export function productRoutes(
             select: { categoryId: true, unitId: true, isActive: true },
           });
           if (!current) throw missing();
+          if (data.unitId && data.unitId.toLowerCase() !== current.unitId) {
+            const history = await tx.product.findFirst({
+              where: {
+                ...where,
+                OR: [
+                  { balances: { some: { movements: { some: {} } } } },
+                  {
+                    purchaseItems: {
+                      some: { order: { confirmedAt: { not: null } } },
+                    },
+                  },
+                  {
+                    salesItems: {
+                      some: { order: { confirmedAt: { not: null } } },
+                    },
+                  },
+                ],
+              },
+              select: { id: true },
+            });
+            if (history) {
+              throw new AuthError(
+                409,
+                "Satuan dasar produk terkunci oleh riwayat stok atau pesanan terkonfirmasi.",
+              );
+            }
+          }
           if (
             data.isActive === false &&
             (await tx.inventoryBalance.findFirst({

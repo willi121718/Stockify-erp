@@ -235,9 +235,13 @@ export function OperationsPage({
   const [pageSize, setPageSize] = useState(20);
   const [reload, setReload] = useState(0);
   const [list, setList] = useState<MasterList<StockDocument>>();
-  const [doc, setDoc] = useState<DocumentDetails>();
+  const [loadedDoc, setDoc] = useState<DocumentDetails>();
+  const doc = loadedDoc?.id === id ? loadedDoc : undefined;
   const [editing, setEditing] = useState(false);
-  const [notification, setNotification] = useState("");
+  const [notification, setNotification] = useState<{
+    id: string;
+    message: string;
+  }>();
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -310,7 +314,7 @@ export function OperationsPage({
     if (!doc || busy) return;
     setBusy(true);
     setActionError("");
-    setNotification("");
+    setNotification(undefined);
     try {
       const { item } = await send<{ item: DocumentDetails }>(
         resource + "/" + doc.id + "/" + action,
@@ -318,11 +322,13 @@ export function OperationsPage({
         { version: doc.version },
       );
       setDoc(item);
-      setNotification(
-        item.status === "POSTED"
-          ? "Dokumen berhasil diposting."
-          : "Draf dibatalkan.",
-      );
+      setNotification({
+        id: item.id,
+        message:
+          item.status === "POSTED"
+            ? "Dokumen berhasil diposting."
+            : "Draf dibatalkan.",
+      });
       setReload((value) => value + 1);
     } catch (failure) {
       setActionError(formError(failure));
@@ -337,14 +343,14 @@ export function OperationsPage({
         <PageHeader title={operation.label} />
         <Link
           to={operation.path}
-          onClick={() => setNotification("")}
+          onClick={() => setNotification(undefined)}
           className="mb-4 inline-block text-sm font-medium text-link hover:underline"
         >
           Kembali ke daftar
         </Link>
-        {notification && (
+        {notification?.id === id && (
           <p className="mb-4 text-sm" role="status">
-            {notification}
+            {notification.message}
           </p>
         )}
         {error && (
@@ -371,7 +377,7 @@ export function OperationsPage({
                 setDoc(item);
                 setEditing(false);
                 setActionError("");
-                setNotification("Draf disimpan.");
+                setNotification({ id: item.id, message: "Draf disimpan." });
                 setReload((value) => value + 1);
               }}
             />
@@ -381,7 +387,7 @@ export function OperationsPage({
               doc={doc}
               editable={canWrite}
               onEdit={() => {
-                setNotification("");
+                setNotification(undefined);
                 setEditing(true);
               }}
               onAction={act}
@@ -403,7 +409,7 @@ export function OperationsPage({
             operation={operation}
             onClose={() => setEditing(false)}
             onSaved={(item) => {
-              setNotification("Draf disimpan.");
+              setNotification({ id: item.id, message: "Draf disimpan." });
               void navigate(operation.path + "/" + item.id);
             }}
           />

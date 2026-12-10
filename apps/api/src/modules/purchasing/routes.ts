@@ -158,12 +158,35 @@ async function readReceipt(tx: Tx, where: Scope, financial: boolean) {
   });
   if (!record) throw new AuthError(404, "Penerimaan tidak ditemukan.");
   const { items, ...header } = record;
+  const movements =
+    record.status === "POSTED"
+      ? await tx.stockMovement.findMany({
+          where: {
+            organizationId: where.organizationId,
+            referenceType: "PURCHASE_RECEIPT",
+            referenceId: record.id,
+          },
+          select: {
+            id: true,
+            referenceLine: true,
+            operationId: true,
+            postingSequence: true,
+          },
+        })
+      : [];
+  const movementsByProduct = new Map(
+    movements.map(({ referenceLine, ...movement }) => [
+      referenceLine,
+      movement,
+    ]),
+  );
   return {
     ...receiptView(header),
     items: items.map(
       ({ receivedQuantity, orderItem: { unitPrice, ...line } }) => ({
         ...line,
         receivedQuantity: receivedQuantity.toFixed(3),
+        movement: movementsByProduct.get(line.product.id) ?? null,
         ...(financial ? { unitPrice: unitPrice.toFixed(2) } : {}),
       }),
     ),

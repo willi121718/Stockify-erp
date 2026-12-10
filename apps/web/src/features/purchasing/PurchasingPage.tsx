@@ -4,6 +4,7 @@ import {
   NavLink,
   Route,
   Routes,
+  useLocation,
   useNavigate,
   useParams,
   useSearchParams,
@@ -531,6 +532,12 @@ function DocumentContents({
                   </div>
                 )}
               </dl>
+              {"movement" in line && line.movement && (
+                <p className="mt-1 break-all text-xs text-muted">
+                  Pergerakan #{line.movement.postingSequence} ·{" "}
+                  {line.movement.id}
+                </p>
+              )}
               {line.unitPrice !== undefined && (
                 <p className="mt-1 text-xs text-muted">
                   Harga satuan {formatIdr(line.unitPrice)}
@@ -773,6 +780,7 @@ function DocumentDetail({ kind, role }: { kind: Kind; role: Role }) {
 }
 
 export function PurchasingModule({ role }: { role: Role }) {
+  const { pathname } = useLocation();
   return (
     <Routes>
       <Route
@@ -781,7 +789,7 @@ export function PurchasingModule({ role }: { role: Role }) {
       />
       <Route
         path="pesanan/:id"
-        element={<DocumentDetail kind="orders" role={role} />}
+        element={<DocumentDetail key={pathname} kind="orders" role={role} />}
       />
       <Route
         path="penerimaan"
@@ -789,7 +797,7 @@ export function PurchasingModule({ role }: { role: Role }) {
       />
       <Route
         path="penerimaan/:id"
-        element={<DocumentDetail kind="receipts" role={role} />}
+        element={<DocumentDetail key={pathname} kind="receipts" role={role} />}
       />
       <Route path="*" element={<RouteState type="missing" />} />
     </Routes>
