@@ -1,35 +1,31 @@
 import { createServer } from "node:http";
 import { createApp } from "./app.js";
 import { createDatabase } from "./db/client.js";
-import { readDatabaseUrl } from "./db/env.js";
+import { readServerConfig } from "./config.js";
 
 function startServer() {
-  const portText = process.env.PORT ?? "3001";
-  const port = Number(portText);
-  if (!/^\d+$/.test(portText) || port < 1 || port > 65535) {
-    throw new Error("PORT harus berupa bilangan bulat antara 1 dan 65535.");
-  }
-
-  const webOrigin = process.env.WEB_ORIGIN ?? "http://localhost:5173";
-  const origin = URL.parse(webOrigin);
-  if (
-    !origin ||
-    !["http:", "https:"].includes(origin.protocol) ||
-    webOrigin !== origin.origin
-  ) {
-    throw new Error("WEB_ORIGIN harus berupa satu origin HTTP(S) tanpa path.");
-  }
-
-  if (process.env.NODE_ENV === "production" && origin.protocol !== "https:") {
-    throw new Error("WEB_ORIGIN wajib HTTPS pada production.");
-  }
-
-  const databaseUrl = readDatabaseUrl("runtime");
+  const { host, port, webOrigin, databaseUrl, production, trustedProxies } =
+    readServerConfig();
   const database = databaseUrl ? createDatabase(databaseUrl) : undefined;
   const checkDatabase = database
-    ? () => database.$queryRaw`SELECT id FROM stockify.organization LIMIT 1`
+    ? async () => {
+        const [row] = await database.$queryRaw<
+          { organization: number | null }[]
+        >`
+          SELECT (SELECT id FROM stockify.organization WHERE id = 1) AS organization,
+                 EXISTS (SELECT 1 FROM stockify.security_audit LIMIT 1) AS has_audit
+        `;
+        if (row?.organization !== 1)
+          throw new Error("Organisasi tidak tersedia.");
+      }
     : undefined;
-  const server = createServer(createApp(webOrigin, checkDatabase, database));
+  const server = createServer(
+    { maxHeaderSize: 8192, headersTimeout: 10_000, requestTimeout: 15_000 },
+    createApp(webOrigin, checkDatabase, database, {
+      production,
+      trustedProxies,
+    }),
+  );
 
   let stopping = false;
   async function shutdown() {
@@ -68,16 +64,14 @@ function startServer() {
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
   server.once("listening", () => {
-    console.log(`Stockify API tersedia di http://localhost:${port}/api/health`);
+    console.log(`Stockify API tersedia pada port ${port}.`);
   });
-  server.once("error", (error) => {
-    console.error(
-      `Stockify API gagal listen pada port ${port}: ${error.message}`,
-    );
+  server.once("error", () => {
+    console.error("Stockify API gagal membuka HTTP listener.");
     process.exitCode = 1;
     void shutdown();
   });
-  server.listen(port, "localhost");
+  server.listen(port, host);
 }
 
 try {

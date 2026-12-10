@@ -80,11 +80,11 @@ export function userId(value: unknown) {
 }
 
 const permissions: Record<Role, readonly string[]> = {
-  ADMIN: ["users:manage"],
+  ADMIN: ["users:manage", "settings:manage"],
   WAREHOUSE: [],
   PURCHASING: [],
   SALES: [],
-  MANAGER: [],
+  MANAGER: ["audit:read"],
 };
 
 export function requirePermission(

@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Algorithm, hash, verify } from "@node-rs/argon2";
-import type { CookieOptions, Request, RequestHandler } from "express";
+import type { CookieOptions, Request, RequestHandler, Response } from "express";
 import { AuthError } from "./policy.js";
 
 export const SESSION_COOKIE = "stockify_session";
@@ -54,14 +54,17 @@ export function protectOrigin(webOrigin: string): RequestHandler {
   };
 }
 
-export function limitLogin(now = Date.now): RequestHandler {
+export function rateLimit(
+  keyOf: (request: Request, response: Response) => string,
+  maxAttempts: number,
+  now = Date.now,
+): RequestHandler {
   const maxClients = 2_000;
   const windowMs = 60_000;
-  const maxAttempts = 10;
   const attempts = new Map<string, { count: number; until: number }>();
 
   return (request, response, next) => {
-    const key = request.ip ?? "unknown";
+    const key = keyOf(request, response);
     const time = now();
     let window = attempts.get(key);
     if (!window || window.until <= time) {
@@ -87,4 +90,8 @@ export function limitLogin(now = Date.now): RequestHandler {
     window.count++;
     next();
   };
+}
+
+export function limitLogin(now = Date.now) {
+  return rateLimit((request) => request.ip ?? "unknown", 10, now);
 }

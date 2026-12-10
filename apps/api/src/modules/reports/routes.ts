@@ -19,6 +19,7 @@ export function reportRoutes(
   auth: Auth,
   origin: string,
   dataset: Dataset,
+  limits: { read: RequestHandler; export: RequestHandler },
 ) {
   const router = masterRouter(datasets[dataset], auth, origin);
   const read =
@@ -83,7 +84,7 @@ export function reportRoutes(
         pageSize: filters.pageSize,
       });
     };
-  router.get("/", read(false));
-  router.get("/export", read(true));
+  router.get("/", limits.read, read(false));
+  router.get("/export", limits.export, read(true));
   return router;
 }

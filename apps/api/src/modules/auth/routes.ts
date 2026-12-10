@@ -1,6 +1,6 @@
 import { Router } from "express";
 import type { PrismaClient } from "../../generated/prisma/client.js";
-import { emailAddress, fields, passwordInput } from "./policy.js";
+import { AuthError, emailAddress, fields, passwordInput } from "./policy.js";
 import {
   cookieOptions,
   limitLogin,
@@ -16,16 +16,25 @@ export function authRoutes(database: PrismaClient, webOrigin: string) {
   const auth = createAuthService(database);
   const cookie = cookieOptions(webOrigin);
   router.use(protectOrigin(webOrigin));
+  let activeLogins = 0;
 
   router.post("/login", limitLogin(), async (request, response) => {
     const body = fields(request.body, ["email", "password"]);
-    const { token, user } = await auth.login(
-      emailAddress(body.email),
-      passwordInput(body.password),
-    );
-    response
-      .cookie(SESSION_COOKIE, token, { ...cookie, maxAge: SESSION_AGE })
-      .json({ user });
+    const email = emailAddress(body.email);
+    const password = passwordInput(body.password);
+    if (activeLogins >= 4) {
+      response.set("Retry-After", "1");
+      throw new AuthError(429, "Terlalu banyak percobaan. Coba lagi nanti.");
+    }
+    activeLogins++;
+    try {
+      const { token, user } = await auth.login(email, password);
+      response
+        .cookie(SESSION_COOKIE, token, { ...cookie, maxAge: SESSION_AGE })
+        .json({ user });
+    } finally {
+      activeLogins--;
+    }
   });
 
   router.post("/logout", async (request, response) => {

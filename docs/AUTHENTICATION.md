@@ -36,7 +36,7 @@ Body JSON dibatasi 16 KiB. Login membatasi 10 percobaan per IP per menit dengan 
 
 ## Privilege database dan bootstrap
 
-Migrasi menambah role enum serta tabel `stockify.user` dan `stockify.session`. RLS aktif. `anon` dan `authenticated` tidak memperoleh akses bisnis. `stockify_runtime` hanya menerima SELECT dan INSERT pada tabel auth, UPDATE kolom profil/keamanan yang digunakan, serta UPDATE `revoked_at` pada sesi. Organization tetap baca-saja bagi runtime. Role runtime tidak memperoleh izin DELETE, DDL, atau akses riwayat migrasi.
+Migrasi menambah role enum serta tabel `stockify.user` dan `stockify.session`. RLS aktif. `anon` dan `authenticated` tidak memperoleh akses bisnis. `stockify_runtime` hanya menerima SELECT dan INSERT pada tabel auth, UPDATE kolom profil/keamanan yang digunakan, serta UPDATE `revoked_at` pada sesi. WP-F01 memberi runtime izin UPDATE pada nama dan timestamp organisasi. API membatasi pengaturan organisasi untuk Admin dan mencatat perubahan di audit administratif. Role runtime tidak memperoleh izin DELETE, DDL, atau akses riwayat migrasi.
 
 Setelah migrasi diterapkan pada database development yang disetujui, jalankan bootstrap dari root dengan input lokal di PowerShell. `DIRECT_URL` tetap berada di `apps/api/.env`. Script memeriksa Organization ID `1`, membuat admin pertama, dan memperlakukan email admin aktif yang sama sebagai no-op.
 

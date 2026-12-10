@@ -15,10 +15,10 @@ export type User = {
   mustChangePassword: boolean;
 };
 
-const base = (import.meta.env.VITE_API_URL ?? "http://localhost:3001").replace(
-  /\/+$/,
-  "",
-);
+const base = (
+  import.meta.env.VITE_API_URL ??
+  (import.meta.env.PROD ? "" : "http://localhost:3001")
+).replace(/\/+$/, "");
 
 export class ApiError extends Error {
   constructor(

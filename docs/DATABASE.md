@@ -64,3 +64,7 @@ Pada 9 Desember 2026, verifikasi aktual menggunakan proyek `stockify-erp-dev` di
 - `db:verify` lulus. RLS aktif. Role `anon` dan `authenticated` tidak memiliki akses bisnis. Role `stockify_runtime` memiliki akses baca organisasi tanpa hak tulis atau akses riwayat migrasi.
 - API hasil build memberi HTTP 200 untuk `/api/health` dan dua pemeriksaan `/api/ready` pada satu proses dengan koneksi Supabase aktual. Handler SIGTERM diuji lewat event Node di Windows. Prisma disconnect selesai, proses keluar dengan kode 0, dan listener lokal tertutup.
 - Verifikasi lokal mencakup `db:validate`, `db:generate`, SQL draft, typecheck, lint, production build, dan 22 tes lulus. Tes readiness lokal mencakup pemeriksaan tersimulasi serta koneksi TCP yang sengaja tidak merespons.
+
+## Boundary WP-F01
+
+Migrasi `20261210000700_security_audit` menambah audit administratif dengan RLS dan izin runtime baca/append pada kolom yang ditetapkan. Runtime dapat mengubah nama serta timestamp organisasi. Mata uang dan zona waktu tetap di luar izin UPDATE runtime. Verifikasi schema dan privilege melalui `db:verify` setelah deploy. [Handoff keamanan](SECURITY.md)

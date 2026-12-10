@@ -1,0 +1,48 @@
+import { isIP } from "node:net";
+import { readDatabaseUrl } from "./db/env.js";
+
+export function readServerConfig(env: NodeJS.ProcessEnv = process.env) {
+  const production = env.NODE_ENV === "production";
+  const portText = env.PORT ?? "3001";
+  const port = Number(portText);
+  if (!/^\d+$/.test(portText) || port < 1 || port > 65535)
+    throw new Error("PORT harus berupa bilangan bulat antara 1 dan 65535.");
+
+  const host = env.HOST ?? (production ? "127.0.0.1" : "localhost");
+  if (!isIP(host) && host !== "localhost")
+    throw new Error("HOST harus berupa satu alamat IP atau localhost.");
+
+  const webOrigin =
+    env.WEB_ORIGIN ?? (production ? "" : "http://localhost:5173");
+  const origin = URL.parse(webOrigin);
+  if (
+    !origin ||
+    !["http:", "https:"].includes(origin.protocol) ||
+    webOrigin !== origin.origin ||
+    (production && origin.protocol !== "https:")
+  ) {
+    throw new Error(
+      "WEB_ORIGIN harus berupa satu origin HTTP(S) tanpa path dan wajib HTTPS pada production.",
+    );
+  }
+
+  const trustedProxies = env.TRUST_PROXY?.trim()
+    ? env.TRUST_PROXY.split(",").map((entry) => entry.trim())
+    : [];
+  if (
+    trustedProxies.length > 16 ||
+    trustedProxies.some((entry) => !isIP(entry))
+  ) {
+    throw new Error(
+      "TRUST_PROXY hanya menerima maksimal 16 alamat proxy IP eksplisit.",
+    );
+  }
+
+  const databaseUrl = readDatabaseUrl("runtime", env);
+  if (production && !databaseUrl)
+    throw new Error("DATABASE_URL runtime wajib pada production.");
+  if (databaseUrl && env.NODE_TLS_REJECT_UNAUTHORIZED === "0")
+    throw new Error("Verifikasi sertifikat TLS wajib untuk koneksi database.");
+
+  return { host, port, databaseUrl, webOrigin, production, trustedProxies };
+}

@@ -1,9 +1,13 @@
 import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
+import { protectHttp, type HttpSecurity } from "./http-security.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
 import { createReadyRoutes } from "./modules/health/ready.routes.js";
 
 import type { PrismaClient } from "./generated/prisma/client.js";
+import { administrationRoutes } from "./modules/administration/routes.js";
+import { rateLimit } from "./modules/auth/security.js";
+import { identityOf } from "./modules/master/policy.js";
 import { AuthError } from "./modules/auth/policy.js";
 import { authRoutes } from "./modules/auth/routes.js";
 import { referenceRoutes } from "./modules/master/references.js";
@@ -25,7 +29,7 @@ import { userRoutes } from "./modules/users/routes.js";
 
 const handleError: ErrorRequestHandler = (error, _request, response, next) => {
   if (response.headersSent) {
-    next(error);
+    next(new Error("Terjadi kesalahan pada server."));
     return;
   }
 
@@ -34,7 +38,10 @@ const handleError: ErrorRequestHandler = (error, _request, response, next) => {
     return;
   }
 
-  if (error?.type === "entity.parse.failed") {
+  if (
+    error?.type === "entity.parse.failed" ||
+    error?.type === "request.aborted"
+  ) {
     response.status(400).json({ error: "JSON tidak valid." });
     return;
   }
@@ -44,6 +51,13 @@ const handleError: ErrorRequestHandler = (error, _request, response, next) => {
     return;
   }
 
+  if (
+    error?.type === "encoding.unsupported" ||
+    error?.type === "charset.unsupported"
+  ) {
+    response.status(415).json({ error: "Encoding permintaan tidak didukung." });
+    return;
+  }
   response.status(500).json({ error: "Terjadi kesalahan pada server." });
 };
 
@@ -51,28 +65,55 @@ export function createApp(
   webOrigin: string,
   checkDatabase?: () => Promise<unknown>,
   database?: PrismaClient,
+  security: HttpSecurity = {},
 ) {
   const app = express();
 
   app.disable("x-powered-by");
+  app.set(
+    "trust proxy",
+    security.trustedProxies?.length ? security.trustedProxies : false,
+  );
+  app.use(protectHttp(security.production ?? false));
   app.use(
     cors({
       origin: (origin, callback) => callback(null, origin === webOrigin),
       credentials: true,
     }),
   );
-  app.use(express.json({ limit: "16kb" }));
+  app.use(express.json({ limit: "16kb", inflate: false }));
   app.use("/api", healthRoutes, createReadyRoutes(checkDatabase));
   if (database) {
     const { router, auth } = authRoutes(database, webOrigin);
     app.use("/api/auth", router);
     app.use("/api/users", userRoutes(database, auth, webOrigin));
-    app.use("/api/finance", financeRoutes(database, auth, webOrigin));
-    app.use("/api/dashboard", dashboardRoutes(database, auth, webOrigin));
+    app.use(
+      "/api/audit",
+      administrationRoutes(database, auth, webOrigin, "audit:read"),
+    );
+    app.use(
+      "/api/settings/organization",
+      administrationRoutes(database, auth, webOrigin, "settings:manage"),
+    );
+    const reportLimits = {
+      read: rateLimit((_request, response) => identityOf(response).user.id, 60),
+      export: rateLimit(
+        (_request, response) => identityOf(response).user.id,
+        10,
+      ),
+    };
+    app.use(
+      "/api/finance",
+      financeRoutes(database, auth, webOrigin, reportLimits.read),
+    );
+    app.use(
+      "/api/dashboard",
+      dashboardRoutes(database, auth, webOrigin, reportLimits.read),
+    );
     for (const dataset of Object.keys(datasets) as Dataset[]) {
       app.use(
         "/api/reports/" + dataset,
-        reportRoutes(database, auth, webOrigin, dataset),
+        reportRoutes(database, auth, webOrigin, dataset, reportLimits),
       );
     }
     app.use(

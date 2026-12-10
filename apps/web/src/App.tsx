@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes } from "react-router";
+import {
+  AuditPage,
+  SettingsPage,
+} from "@/features/administration/Administration";
 import { Button } from "@/components/ui/button";
 import { ApiError, request, send, type User } from "@/features/auth/api";
 import {
@@ -144,6 +148,26 @@ export default function App() {
             element={<Profile user={user} organization={organization} />}
           />
           <Route path="/ganti-password" element={password} />
+          <Route
+            path="/audit"
+            element={
+              user.role === "MANAGER" ? (
+                <AuditPage />
+              ) : (
+                <RouteState type="forbidden" />
+              )
+            }
+          />
+          <Route
+            path="/pengaturan"
+            element={
+              user.role === "ADMIN" ? (
+                <SettingsPage onSaved={() => void restore()} />
+              ) : (
+                <RouteState type="forbidden" />
+              )
+            }
+          />{" "}
           <Route
             path="/pengguna"
             element={

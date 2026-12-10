@@ -11,6 +11,7 @@ import {
   userId,
   userRole,
 } from "../auth/policy.js";
+import { recordAudit } from "../administration/audit.js";
 import { hashPassword, protectOrigin, sessionToken } from "../auth/security.js";
 import {
   type createAuthService,
@@ -37,6 +38,33 @@ function duplicateEmail(error: unknown) {
   return error;
 }
 
+export function adminWrite<T>(
+  database: PrismaClient,
+  identity: Identity,
+  permission: "users:manage" | "settings:manage",
+  operation: (tx: Prisma.TransactionClient) => Promise<T>,
+) {
+  return database.$transaction(
+    async (tx) => {
+      await lockAdminChanges(tx);
+      await lockUser(tx, identity.user.id);
+      const actor = await tx.session.findUnique({
+        where: {
+          id: identity.id,
+          revokedAt: null,
+          expiresAt: { gt: new Date() },
+          user: { isActive: true },
+        },
+        select: { user: { select: { role: true, mustChangePassword: true } } },
+      });
+      if (!actor) throw invalidSession();
+      requirePermission(actor.user, permission);
+      return operation(tx);
+    },
+    { isolationLevel: "ReadCommitted" },
+  );
+}
+
 export function userRoutes(
   database: PrismaClient,
   auth: ReturnType<typeof createAuthService>,
@@ -50,35 +78,10 @@ export function userRoutes(
     next();
   });
 
-  function adminWrite<T>(
-    identity: Identity,
-    operation: (tx: Prisma.TransactionClient) => Promise<T>,
-  ) {
-    return database.$transaction(
-      async (tx) => {
-        await lockAdminChanges(tx);
-        await lockUser(tx, identity.user.id);
-        const actor = await tx.session.findUnique({
-          where: {
-            id: identity.id,
-            revokedAt: null,
-            expiresAt: { gt: new Date() },
-            user: { isActive: true },
-          },
-          select: {
-            user: { select: { role: true, mustChangePassword: true } },
-          },
-        });
-        if (!actor) throw invalidSession();
-        requirePermission(actor.user, "users:manage");
-        return operation(tx);
-      },
-      { isolationLevel: "ReadCommitted" },
-    );
-  }
-
   router.get("/", async (_request, response) => {
+    const { organizationId } = response.locals.identity as Identity;
     const users = await database.user.findMany({
+      where: { organizationId },
       orderBy: { email: "asc" },
       select: publicUser,
     });
@@ -93,12 +96,15 @@ export function userRoutes(
     const passwordHash = await hashPassword(newPassword(body.password));
 
     try {
+      const actor = response.locals.identity as Identity;
       const user = await adminWrite(
-        response.locals.identity as Identity,
-        (tx) =>
-          tx.user.create({
+        database,
+        actor,
+        "users:manage",
+        async (tx) => {
+          const created = await tx.user.create({
             data: {
-              organizationId: 1,
+              organizationId: actor.organizationId,
               email,
               name,
               role,
@@ -106,7 +112,16 @@ export function userRoutes(
               mustChangePassword: true,
             },
             select: publicUser,
-          }),
+          });
+          await recordAudit(
+            tx,
+            actor.organizationId,
+            actor.user.id,
+            "USER_CREATED",
+            created.id,
+          );
+          return created;
+        },
       );
       response.status(201).json({ user });
     } catch (error) {
@@ -128,12 +143,15 @@ export function userRoutes(
     if (Object.keys(data).length === 0)
       throw new AuthError(400, "Perubahan pengguna kosong.");
 
+    const actor = response.locals.identity as Identity;
     const user = await adminWrite(
-      response.locals.identity as Identity,
+      database,
+      actor,
+      "users:manage",
       async (tx) => {
         await lockUser(tx, id);
         const current = await tx.user.findUnique({
-          where: { id },
+          where: { organizationId: actor.organizationId, id },
           select: publicUser,
         });
         if (!current) throw new AuthError(404, "Pengguna tidak ditemukan.");
@@ -145,14 +163,18 @@ export function userRoutes(
         if (
           removesAdmin &&
           (await tx.user.count({
-            where: { organizationId: 1, role: "ADMIN", isActive: true },
+            where: {
+              organizationId: actor.organizationId,
+              role: "ADMIN",
+              isActive: true,
+            },
           })) <= 1
         ) {
           throw new AuthError(409, "Admin aktif terakhir harus dipertahankan.");
         }
 
         const updated = await tx.user.update({
-          where: { id },
+          where: { organizationId: actor.organizationId, id },
           data,
           select: publicUser,
         });
@@ -161,6 +183,30 @@ export function userRoutes(
           updated.isActive !== current.isActive
         )
           await revokeSessions(tx, id);
+        if (updated.name !== current.name)
+          await recordAudit(
+            tx,
+            actor.organizationId,
+            actor.user.id,
+            "USER_NAME_CHANGED",
+            id,
+          );
+        if (updated.role !== current.role)
+          await recordAudit(
+            tx,
+            actor.organizationId,
+            actor.user.id,
+            "USER_ROLE_CHANGED",
+            id,
+          );
+        if (updated.isActive !== current.isActive)
+          await recordAudit(
+            tx,
+            actor.organizationId,
+            actor.user.id,
+            "USER_STATUS_CHANGED",
+            id,
+          );
         return updated;
       },
     );
@@ -172,19 +218,30 @@ export function userRoutes(
     const body = fields(request.body, ["password"]);
     const passwordHash = await hashPassword(newPassword(body.password));
 
-    await adminWrite(response.locals.identity as Identity, async (tx) => {
+    const actor = response.locals.identity as Identity;
+    await adminWrite(database, actor, "users:manage", async (tx) => {
       await lockUser(tx, id);
       if (
-        !(await tx.user.findUnique({ where: { id }, select: { id: true } }))
+        !(await tx.user.findUnique({
+          where: { organizationId: actor.organizationId, id },
+          select: { id: true },
+        }))
       ) {
         throw new AuthError(404, "Pengguna tidak ditemukan.");
       }
       await tx.user.update({
-        where: { id },
+        where: { organizationId: actor.organizationId, id },
         data: { passwordHash, mustChangePassword: true },
         select: { id: true },
       });
       await revokeSessions(tx, id);
+      await recordAudit(
+        tx,
+        actor.organizationId,
+        actor.user.id,
+        "USER_PASSWORD_RESET",
+        id,
+      );
     });
     response.status(204).end();
   });

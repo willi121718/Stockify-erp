@@ -1,3 +1,4 @@
+import type { RequestHandler } from "express";
 import type { PrismaClient } from "../../generated/prisma/client.js";
 import { AuthError, fields } from "../auth/policy.js";
 import { financeFilters } from "../finance/policy.js";
@@ -21,9 +22,10 @@ export function dashboardRoutes(
   database: PrismaClient,
   auth: Auth,
   origin: string,
+  limit: RequestHandler,
 ) {
   const router = masterRouter("inventoryBalances", auth, origin);
-  router.get("/", async (request, response) => {
+  router.get("/", limit, async (request, response) => {
     const {
       organizationId,
       user: { role },

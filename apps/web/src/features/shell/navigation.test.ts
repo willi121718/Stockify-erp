@@ -2,7 +2,17 @@ import { expect, it } from "vitest";
 import { visibleNavigation } from "./navigation";
 
 it.each([
-  ["ADMIN", ["Pemasok", "Pelanggan", "Pengguna", "Pembelian", "Penjualan"]],
+  [
+    "ADMIN",
+    [
+      "Pemasok",
+      "Pelanggan",
+      "Pengguna",
+      "Pembelian",
+      "Penjualan",
+      "Pengaturan organisasi",
+    ],
+  ],
   ["WAREHOUSE", ["Pembelian", "Penjualan"]],
   ["PURCHASING", ["Pemasok", "Pembelian"]],
   ["SALES", ["Pelanggan", "Penjualan"]],

@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { recordAudit } from "../administration/audit.js";
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
 import {
   AuthError,
@@ -149,6 +150,13 @@ export function createAuthService(database: PrismaClient) {
           select: { id: true },
         });
         await revokeSessions(tx, identity.user.id);
+        await recordAudit(
+          tx,
+          identity.user.organizationId,
+          identity.user.id,
+          "PASSWORD_CHANGED",
+          identity.user.id,
+        );
       });
     },
   };

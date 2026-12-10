@@ -55,6 +55,8 @@ model User {
   sessions           Session[]
 
   stockMovements StockMovement[]
+  securityActions SecurityAudit[] @relation("SecurityAuditActor")
+  securityTargets SecurityAudit[] @relation("SecurityAuditTarget")
 
   adjustmentsCreated   StockAdjustment[] @relation("AdjustmentCreator")
   adjustmentsPosted    StockAdjustment[] @relation("AdjustmentPoster")
@@ -79,6 +81,23 @@ model User {
   @@unique([organizationId, id])
   @@index([organizationId, role, isActive])
   @@map("user")
+  @@schema("stockify")
+}
+
+model SecurityAudit {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId Int      @map("organization_id") @db.SmallInt
+  actorId        String   @map("actor_id") @db.Uuid
+  targetUserId   String?  @map("target_user_id") @db.Uuid
+  action         String   @db.VarChar(40)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  actor          User     @relation("SecurityAuditActor", fields: [organizationId, actorId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict, map: "security_audit_actor_fkey")
+  targetUser     User?    @relation("SecurityAuditTarget", fields: [organizationId, targetUserId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict, map: "security_audit_target_fkey")
+
+  @@index([organizationId, createdAt, id])
+  @@index([organizationId, actorId])
+  @@index([organizationId, targetUserId])
+  @@map("security_audit")
   @@schema("stockify")
 }
 

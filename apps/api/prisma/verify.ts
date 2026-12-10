@@ -5,7 +5,9 @@ type RoleBoundary = {
   role: string;
   schema_usage: boolean;
   can_select: boolean;
-  can_write: boolean;
+  can_write_outside_settings: boolean;
+  can_edit_settings: boolean;
+  audit_access: boolean;
   migration_access: boolean;
 };
 
@@ -23,10 +25,28 @@ async function verify() {
              has_schema_privilege(r.oid, 'stockify', 'USAGE') AS schema_usage,
              has_any_column_privilege(r.oid, 'stockify.organization', 'SELECT') AS can_select,
              (
-               has_any_column_privilege(r.oid, 'stockify.organization', 'INSERT, UPDATE, REFERENCES')
+               has_any_column_privilege(r.oid, 'stockify.organization', 'INSERT, REFERENCES')
+               OR EXISTS (
+                 SELECT 1 FROM pg_attribute a
+                 WHERE a.attrelid = 'stockify.organization'::regclass AND a.attnum > 0 AND NOT a.attisdropped
+                   AND a.attname NOT IN ('name', 'updated_at')
+                   AND has_column_privilege(r.oid, a.attrelid, a.attnum, 'UPDATE')
+               )
+               OR has_table_privilege(r.oid, 'stockify.organization', 'UPDATE')
+               OR has_any_column_privilege(r.oid, 'stockify.security_audit', 'UPDATE, REFERENCES')
+               OR has_table_privilege(r.oid, 'stockify.security_audit', 'DELETE, TRUNCATE, TRIGGER')
+               OR has_column_privilege(r.oid, 'stockify.security_audit', 'created_at', 'INSERT')
                OR has_table_privilege(r.oid, 'stockify.organization', 'DELETE, TRUNCATE, TRIGGER')
                OR has_schema_privilege(r.oid, 'stockify', 'CREATE')
-             ) AS can_write,
+             ) AS can_write_outside_settings,
+             (
+               has_column_privilege(r.oid, 'stockify.organization', 'name', 'UPDATE')
+               AND has_column_privilege(r.oid, 'stockify.organization', 'updated_at', 'UPDATE')
+             ) AS can_edit_settings,
+             (
+               has_table_privilege(r.oid, 'stockify.security_audit', 'SELECT')
+               AND has_column_privilege(r.oid, 'stockify.security_audit', 'action', 'INSERT')
+             ) AS audit_access,
              has_table_privilege(r.oid, 'stockify._prisma_migrations',
                                  'SELECT, INSERT, UPDATE, DELETE, TRUNCATE') AS migration_access
       FROM pg_roles r
@@ -35,7 +55,7 @@ async function verify() {
     const [boundary] = await admin.$queryRaw<
       { enabled: boolean; restricted: boolean }[]
     >`
-      SELECT c.relrowsecurity AS enabled,
+      SELECT c.relrowsecurity AND (SELECT relrowsecurity FROM pg_class WHERE oid = 'stockify.security_audit'::regclass) AS enabled,
              NOT (r.rolsuper OR r.rolbypassrls OR r.rolcreaterole OR r.rolcreatedb
                   OR r.rolreplication
                   OR pg_has_role(r.oid, c.relowner, 'MEMBER')) AS restricted
@@ -49,8 +69,18 @@ async function verify() {
       !boundary?.enabled ||
       !boundary.restricted ||
       roles.some(
-        ({ role, schema_usage, can_select, can_write, migration_access }) =>
-          can_write ||
+        ({
+          role,
+          schema_usage,
+          can_select,
+          can_write_outside_settings,
+          can_edit_settings,
+          audit_access,
+          migration_access,
+        }) =>
+          can_write_outside_settings ||
+          can_edit_settings !== (role === "stockify_runtime") ||
+          audit_access !== (role === "stockify_runtime") ||
           migration_access ||
           schema_usage !== (role === "stockify_runtime") ||
           can_select !== (role === "stockify_runtime"),
@@ -61,7 +91,7 @@ async function verify() {
       return;
     }
     console.log(
-      "Boundary database: PASS. Akses SELECT hanya untuk role runtime di antara role yang diperiksa.",
+      "Boundary database: PASS. RLS, akses audit dan perubahan nama organisasi terbatas pada role runtime.",
     );
 
     const organizations = await runtime.organization.findMany({
