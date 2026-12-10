@@ -34,7 +34,7 @@ WP-D01 mendukung penerimaan parsial dengan beberapa receipt untuk satu PO. Kuant
 | Perhitungan uang memakai aritmetika eksak | Floating-point biner dapat menghasilkan selisih dalam nominal dan agregasi. | Gunakan PostgreSQL `NUMERIC(p,s)`, Prisma Decimal, dan serialisasi nominal sebagai string desimal saat melewati REST. |
 | Presisi dan pembulatan disepakati sebelum implementasi | Semua perhitungan dan laporan harus menghasilkan nilai konsisten. | Usulan untuk penerimaan Project Manager adalah presisi 18 dan skala 2 untuk harga satuan, subtotal, dan total IDR. Kalikan kuantitas dengan harga eksak, bulatkan subtotal baris half-up ke dua desimal, lalu jumlahkan subtotal. WP-B02 memvalidasi rentang, skala kuantitas, dan presisi nilai turunan. WP-D01 dan WP-D02 mengunci aturan dengan contoh batas dan menolak nilai di luar rentang. |
 | Total dihitung dan divalidasi backend | Payload dari klien dapat salah atau dimanipulasi. | Backend menghitung subtotal dan total dari kuantitas serta harga yang sah. Total klien bukan sumber nilai yang disimpan. |
-| Ringkasan bersifat operasional | Pengguna perlu mengetahui basis angka untuk membaca hasil dengan benar. | Laporkan nilai berdasarkan detail pemenuhan terposting dan tanggal posting sesuai filter. Label harus menjelaskan basis agregasi. WP-E01 memfinalisasi metrik serta perlakuan koreksi. |
+| Ringkasan bersifat operasional | Pengguna perlu mengetahui basis angka untuk membaca hasil dengan benar. | Nilai pesanan mengikuti waktu konfirmasi dan status yang berlaku. Nilai pemenuhan memakai alokasi kumulatif berdasarkan harga historis dan waktu posting. Nilai sisa mencakup semua pesanan terbuka pada snapshot terkini. [Ringkasan keuangan](FINANCIAL_SUMMARY.md) |
 
 ## Keamanan dan histori
 

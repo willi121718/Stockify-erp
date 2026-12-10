@@ -8,6 +8,8 @@ import {
   panelClass,
 } from "@/features/auth/credentials";
 import { roleLabel, UsersPage } from "@/features/auth/users";
+import { FinancePage } from "@/features/finance/FinancePage";
+import { canReadFinance, financePath } from "@/features/finance/model";
 import { ApiStatus } from "@/features/health/ApiStatus";
 import { visibleNavigation } from "@/features/shell/navigation";
 import {
@@ -266,6 +268,16 @@ export default function App() {
             element={
               canReadOperations(user.role) ? (
                 <StockHistoryPage role={user.role} />
+              ) : (
+                <RouteState type="forbidden" />
+              )
+            }
+          />
+          <Route
+            path={financePath}
+            element={
+              canReadFinance(user.role) ? (
+                <FinancePage />
               ) : (
                 <RouteState type="forbidden" />
               )

@@ -28,7 +28,7 @@ Jika kuantitas fisik berbeda, buat penyesuaian dengan alasan dan referensi yang 
 | Saldo, ambang stok, dan gudang | `inventory_balance` ke `product` dan `warehouse` melalui organisasi dan ID. `quantity_on_hand`, `posting_sequence`, `minimum_stock` dan `is_active`. | Saldo dan status master terkini. `updated_at` menunjukkan waktu pembaruan. |
 | Histori stok | `stock_movement` ke produk dan gudang melalui organisasi. `quantity_before`, `quantity_delta`, `quantity_after`, urutan, aktor, jenis dan ID referensi serta baris sumber. | `created_at` pada movement dan `posted_at` dari dokumen asal. Transfer dihitung sebagai pasangan debit/kredit stok. |
 
-Saldo inventaris menyimpan keadaan terkini. Ledger diperlukan untuk menelusuri perubahan historis. Nominal header mewakili seluruh pesanan, sehingga alokasi nilai untuk pemenuhan parsial maupun batas periode perlu keputusan WP-E01. Data transaksi ini belum mencakup invoice, pembayaran, kewajiban, atau valuasi untuk menghitung COGS, laba, piutang, utang, dan arus kas. WP-E02 dapat memakai dimensi produk, gudang, dan partner untuk filter serta identitas dokumen dan timestamp untuk penelusuran.
+Saldo inventaris menyimpan keadaan terkini. Ledger diperlukan untuk menelusuri perubahan historis. Nominal header mewakili seluruh pesanan. WP-E01 menetapkan alokasi kumulatif nilai pemenuhan parsial dan batas periode bisnis. [Ringkasan keuangan](FINANCIAL_SUMMARY.md) Data transaksi ini belum mencakup invoice, pembayaran, kewajiban, atau valuasi untuk menghitung COGS, laba, piutang, utang, dan arus kas. WP-E02 dapat memakai dimensi produk, gudang, dan partner untuk filter serta identitas dokumen dan timestamp untuk penelusuran.
 
 ## Uji integrasi yang dapat diulang
 

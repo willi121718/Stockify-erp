@@ -17,6 +17,7 @@ import { warehouseRoutes } from "./modules/inventory/warehouses.js";
 import { inventoryDocuments } from "./modules/inventory/documents.js";
 import { purchasingRoutes } from "./modules/purchasing/routes.js";
 import { salesRoutes } from "./modules/sales/routes.js";
+import { financeRoutes } from "./modules/finance/routes.js";
 import { userRoutes } from "./modules/users/routes.js";
 
 const handleError: ErrorRequestHandler = (error, _request, response, next) => {
@@ -63,6 +64,7 @@ export function createApp(
     const { router, auth } = authRoutes(database, webOrigin);
     app.use("/api/auth", router);
     app.use("/api/users", userRoutes(database, auth, webOrigin));
+    app.use("/api/finance", financeRoutes(database, auth, webOrigin));
     app.use(
       "/api/sales/orders",
       salesRoutes(database, auth, webOrigin, "orders"),

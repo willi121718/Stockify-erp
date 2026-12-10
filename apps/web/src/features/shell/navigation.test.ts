@@ -28,6 +28,10 @@ it.each([
         "Riwayat Stok",
       );
     }
+    if (role !== "WAREHOUSE") common.push("Ringkasan Keuangan");
+    expect(
+      items.find((item) => item.label === "Ringkasan Keuangan")?.path,
+    ).toBe(role === "WAREHOUSE" ? undefined : "/laporan/ringkasan-keuangan");
     expect(items.map((item) => item.label).sort()).toEqual(
       [...common, ...roleItems].sort(),
     );

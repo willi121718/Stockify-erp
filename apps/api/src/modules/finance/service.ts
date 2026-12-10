@@ -1,0 +1,216 @@
+import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
+import { AuthError } from "../auth/policy.js";
+import type { financeFilters } from "./policy.js";
+
+const source = {
+  purchase: {
+    orders: Prisma.sql`stockify.purchase_order`,
+    orderItems: Prisma.sql`stockify.purchase_order_item`,
+    fulfillment: Prisma.sql`stockify.goods_receipt`,
+    fulfillmentItems: Prisma.sql`stockify.goods_receipt_item`,
+    orderId: Prisma.sql`purchase_order_id`,
+    fulfillmentId: Prisma.sql`receipt_id`,
+    quantity: Prisma.sql`received_quantity`,
+    open: Prisma.sql`'CONFIRMED','PARTIALLY_RECEIVED'`,
+    complete: Prisma.sql`'RECEIVED'`,
+    movementType: "PURCHASE_RECEIPT",
+    movementSuffix: ":IN",
+    sign: 1,
+  },
+  sales: {
+    orders: Prisma.sql`stockify.sales_order`,
+    orderItems: Prisma.sql`stockify.sales_order_item`,
+    fulfillment: Prisma.sql`stockify.goods_issue`,
+    fulfillmentItems: Prisma.sql`stockify.goods_issue_item`,
+    orderId: Prisma.sql`sales_order_id`,
+    fulfillmentId: Prisma.sql`issue_id`,
+    quantity: Prisma.sql`issued_quantity`,
+    open: Prisma.sql`'CONFIRMED','PARTIALLY_FULFILLED'`,
+    complete: Prisma.sql`'FULFILLED'`,
+    movementType: "SALES_ISSUE",
+    movementSuffix: ":OUT",
+    sign: -1,
+  },
+};
+
+function aggregate(side: keyof typeof source) {
+  const {
+    orders,
+    orderItems,
+    fulfillment,
+    fulfillmentItems,
+    orderId,
+    fulfillmentId,
+    quantity,
+    open,
+    complete,
+    movementType,
+    movementSuffix,
+    sign,
+  } = source[side];
+  return Prisma.sql`
+    WITH selected_orders AS (
+      SELECT o.id, o.total_amount, o.status IN (${open}) AS is_open,
+        o.confirmed_at >= b.starts_at AND o.confirmed_at < b.ends_at AS in_period
+      FROM ${orders} o CROSS JOIN bounds b
+      WHERE o.organization_id = b.id AND o.status IN (${open},${complete})
+        AND (o.status IN (${open}) OR (o.confirmed_at >= b.starts_at AND o.confirmed_at < b.ends_at))
+    ), line_keys AS (
+      SELECT l.${orderId} AS order_id, l.product_id
+      FROM ${orderItems} l JOIN selected_orders o ON o.id = l.${orderId}
+      WHERE l.organization_id = (SELECT id FROM bounds)
+      UNION
+      SELECT i.${orderId}, i.product_id
+      FROM ${fulfillment} d CROSS JOIN bounds b JOIN ${fulfillmentItems} i
+        ON (i.organization_id,i.${fulfillmentId},i.${orderId}) = (d.organization_id,d.id,d.${orderId})
+      WHERE d.organization_id = b.id AND d.status = 'POSTED'
+        AND d.posted_at >= b.starts_at AND d.posted_at < b.ends_at
+    ), lines AS (
+      SELECT l.organization_id, k.order_id, k.product_id, o.warehouse_id,
+        l.ordered_quantity, l.unit_price, l.subtotal,
+        o.status IN (${open}) AS is_open, o.status IN (${complete}) AS is_complete
+      FROM line_keys k JOIN ${orderItems} l ON (l.${orderId},l.product_id) = (k.order_id,k.product_id)
+      JOIN ${orders} o ON (o.organization_id,o.id) = (l.organization_id,k.order_id)
+      WHERE l.organization_id = (SELECT id FROM bounds)
+    ), ordered_history AS (
+      SELECT l.order_id, l.product_id, l.unit_price, i.${quantity} AS quantity,
+        d.posted_at, m.posting_sequence,
+        sum(i.${quantity}) OVER (
+          PARTITION BY l.order_id,l.product_id ORDER BY m.posting_sequence,d.id
+          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS cumulative_quantity
+      FROM lines l JOIN ${fulfillmentItems} i
+        ON (i.organization_id,i.${orderId},i.product_id) = (l.organization_id,l.order_id,l.product_id)
+      JOIN ${fulfillment} d
+        ON (d.organization_id,d.id,d.${orderId}) = (i.organization_id,i.${fulfillmentId},l.order_id)
+      LEFT JOIN stockify.stock_movement m
+        ON m.organization_id = l.organization_id
+        AND m.operation_id = concat(${movementType}::text, ':', d.id, ':', l.product_id, ${movementSuffix}::text)
+        AND m.reference_type = ${movementType} AND m.reference_id = d.id::text
+        AND m.reference_line = l.product_id::text AND m.product_id = l.product_id
+        AND m.warehouse_id = l.warehouse_id AND m.quantity_delta = i.${quantity} * ${sign}::numeric
+      WHERE d.status = 'POSTED'
+    ), allocations AS (
+      SELECT order_id, product_id, quantity, posting_sequence,
+        posted_at >= b.starts_at AND posted_at < b.ends_at AS in_period,
+        round(cumulative_quantity * unit_price, 2)
+          - round((cumulative_quantity - quantity) * unit_price, 2) AS amount
+      FROM ordered_history CROSS JOIN bounds b
+    ), fulfillment_totals AS (
+      SELECT order_id, product_id, sum(quantity) AS quantity,
+        sum(amount) AS allocated, sum(amount) FILTER (WHERE in_period) AS period_value,
+        bool_or(in_period) AS has_activity,
+        bool_and(posting_sequence IS NOT NULL) AS valid_references
+      FROM allocations GROUP BY order_id, product_id
+    ), line_totals AS (
+      SELECT
+        round(coalesce(sum(l.subtotal - coalesce(f.allocated,0)) FILTER (WHERE l.is_open),0),2)::text AS outstanding,
+        round(coalesce(sum(f.period_value),0),2)::text AS fulfilled,
+        coalesce(bool_or(f.has_activity),false) AS has_activity,
+        count(*) FILTER (WHERE l.subtotal <> round(l.ordered_quantity * l.unit_price,2)
+          OR NOT (l.is_open OR l.is_complete)
+          OR coalesce(f.quantity,0) > l.ordered_quantity
+          OR (l.is_complete AND coalesce(f.quantity,0) <> l.ordered_quantity)
+          OR NOT coalesce(f.valid_references,true))::integer AS inconsistent_lines
+      FROM lines l LEFT JOIN fulfillment_totals f USING (order_id, product_id)
+    )
+    SELECT
+      round(coalesce((SELECT sum(total_amount) FROM selected_orders WHERE in_period),0),2)::text AS "orderValue",
+      fulfilled AS "fulfilledValue", outstanding AS "outstandingValue",
+      has_activity OR EXISTS (SELECT 1 FROM selected_orders WHERE in_period) AS "hasActivity",
+      inconsistent_lines AS "inconsistentLines"
+    FROM line_totals
+  `;
+}
+
+type Aggregate = {
+  orderValue: string;
+  fulfilledValue: string;
+  outstandingValue: string;
+  hasActivity: boolean;
+  inconsistentLines: number;
+};
+
+type Result = {
+  currency: string;
+  timezone: string;
+  startDate: string;
+  endDate: string;
+  snapshotAt: Date;
+  purchase?: Aggregate;
+  sales?: Aggregate;
+};
+
+export async function financialSummary(
+  database: PrismaClient,
+  organizationId: number,
+  { scope, startDate, endDate }: ReturnType<typeof financeFilters>,
+) {
+  const purchase = scope !== "sales";
+  const sales = scope !== "purchase";
+
+  // PostgreSQL gives this single read-only statement one MVCC snapshot.
+  const [result] = await database.$queryRaw<Result[]>`
+    WITH calendar AS (
+      SELECT o.id, o.currency, o.timezone, statement_timestamp() AS snapshot_at,
+        date_trunc('month', statement_timestamp() AT TIME ZONE o.timezone)::date AS month_start
+      FROM stockify.organization o WHERE o.id = ${organizationId}::smallint
+    ), dates AS (
+      SELECT *, coalesce(${startDate}::date, month_start) AS starts_on,
+        coalesce(${endDate}::date, (month_start + interval '1 month - 1 day')::date) AS ends_on
+      FROM calendar
+    ), bounds AS (
+      SELECT *, starts_on::timestamp AT TIME ZONE timezone AS starts_at,
+        (ends_on + 1)::timestamp AT TIME ZONE timezone AS ends_at
+      FROM dates
+    )
+    SELECT b.currency, b.timezone, b.snapshot_at AS "snapshotAt",
+      to_char(b.starts_on,'YYYY-MM-DD') AS "startDate", to_char(b.ends_on,'YYYY-MM-DD') AS "endDate"
+      ${purchase ? Prisma.sql`, to_jsonb(p) AS purchase` : Prisma.empty}
+      ${sales ? Prisma.sql`, to_jsonb(s) AS sales` : Prisma.empty}
+    FROM bounds b
+      ${purchase ? Prisma.sql`CROSS JOIN LATERAL (${aggregate("purchase")}) p` : Prisma.empty}
+      ${sales ? Prisma.sql`CROSS JOIN LATERAL (${aggregate("sales")}) s` : Prisma.empty}
+  `;
+  if (!result) throw new AuthError(404, "Organisasi tidak ditemukan.");
+  const { purchase: purchases, sales: salesTotals } = result;
+  if (purchases?.inconsistentLines || salesTotals?.inconsistentLines) {
+    const evidence = [
+      purchases?.inconsistentLines
+        ? "Pembelian " + purchases.inconsistentLines + " baris"
+        : null,
+      salesTotals?.inconsistentLines
+        ? "Penjualan " + salesTotals.inconsistentLines + " baris"
+        : null,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    throw new AuthError(
+      409,
+      "Riwayat transaksi perlu diperiksa. " + evidence + ".",
+    );
+  }
+  return {
+    currency: result.currency,
+    timezone: result.timezone,
+    scope,
+    period: { startDate: result.startDate, endDate: result.endDate },
+    snapshotAt: result.snapshotAt.toISOString(),
+    ...(purchases && {
+      purchase: {
+        orderValue: purchases.orderValue,
+        receivedValue: purchases.fulfilledValue,
+        outstandingValue: purchases.outstandingValue,
+        hasActivity: purchases.hasActivity,
+      },
+    }),
+    ...(salesTotals && {
+      sales: {
+        orderValue: salesTotals.orderValue,
+        issuedValue: salesTotals.fulfilledValue,
+        outstandingValue: salesTotals.outstandingValue,
+        hasActivity: salesTotals.hasActivity,
+      },
+    }),
+  };
+}

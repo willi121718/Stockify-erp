@@ -1,5 +1,10 @@
 import { roles, type Role } from "@/features/auth/api";
 
+import {
+  financePath,
+  financeRoles,
+  financeTitle,
+} from "@/features/finance/model";
 import { masterResources } from "@/features/master/resources";
 import { salesRoles } from "@/features/sales/model";
 import { purchaseRoles } from "@/features/purchasing/model";
@@ -55,6 +60,12 @@ export const navigation: { label: string; items: NavItem[] }[] = [
   {
     label: "Sistem",
     items: [
+      {
+        label: financeTitle,
+        short: "RK",
+        path: financePath,
+        roles: financeRoles,
+      },
       { label: "Laporan", short: "LP", roles: ["MANAGER"] },
       { label: "Pengguna", short: "PG", path: "/pengguna", roles: ["ADMIN"] },
       { label: "Audit log", short: "AL", roles: ["MANAGER"] },

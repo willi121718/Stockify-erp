@@ -19,7 +19,8 @@ export type Resource =
   | "salesOrders"
   | "goodsIssues"
   | "inventoryBalances"
-  | "inventoryMovements";
+  | "inventoryMovements"
+  | "financialSummary";
 export type Auth = ReturnType<typeof createAuthService>;
 
 export function masterPermission(
@@ -27,6 +28,14 @@ export function masterPermission(
   resource: Resource,
   write: boolean,
 ) {
+  if (resource === "financialSummary")
+    return (
+      !write &&
+      (role === "ADMIN" ||
+        role === "MANAGER" ||
+        role === "PURCHASING" ||
+        role === "SALES")
+    );
   if (resource === "inventoryBalances")
     return !write && Object.hasOwn(Role, role);
   if (resource === "inventoryMovements")

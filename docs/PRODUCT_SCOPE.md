@@ -39,7 +39,8 @@ Usulan berikut memerlukan penerimaan Project Manager. R = baca, C = buat, U = ub
 | Penerimaan barang | R/C/U/E (posting dan pembatalan draf) | R/C/U/E (posting dan pembatalan draf, tanpa nominal) | R | — | R |
 | Pengeluaran barang | R/C/U/E (posting dan pembatalan draf) | R/C/U/E (posting dan pembatalan draf, tanpa nominal) | — | R (terkait penjualan) | R |
 | Stok awal, transfer, dan penyesuaian | R/C/U/E (posting dan pembatalan draf) | R/C/U/E (posting dan pembatalan draf) | — | — | R |
-| Dashboard, ringkasan keuangan, laporan, dan CSV | — | — | — | — | R/E (ekspor) |
+| Ringkasan keuangan operasional | R (gabungan) | — | R (pembelian) | R (penjualan) | R (gabungan) |
+| Dashboard, laporan, dan CSV | — | — | — | — | R/E (ekspor) |
 | Audit | — | — | — | — | R |
 
 Operasi U pada dokumen transaksi hanya berlaku pada draf. A mencakup administrasi akun, peran tetap, dan pengaturan yang diizinkan. Seluruh peran harus mematuhi aturan stok dan histori, termasuk Admin. Izin posting gudang berdiri sendiri dari izin pengelolaan pesanan. Pembacaan referensi oleh Warehouse dibatasi pada data yang diperlukan untuk posting. Baseline menggunakan peran tetap tanpa editor izin dinamis. Aturan status dan histori dijelaskan di [aturan bisnis](BUSINESS_RULES.md).

@@ -111,6 +111,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
 }
 
 const pages: Record<string, string> = {
+  "/laporan/ringkasan-keuangan": "Ringkasan Keuangan",
   "/pembelian": "Pembelian",
   "/penjualan": "Penjualan",
   "/inventaris": "Inventaris",
