@@ -61,6 +61,7 @@ Prisma Client digenerate saat instalasi. Jika diperlukan, jalankan `npm.cmd run 
 - [Pesanan penjualan dan pengeluaran barang](docs/SALES.md)
 - [Integrasi transaksi dan sumber data pelaporan](docs/TRANSACTION_INTEGRATION.md)
 - [Ringkasan keuangan operasional](docs/FINANCIAL_SUMMARY.md)
+- [Dashboard, laporan operasional, dan ekspor CSV](docs/DASHBOARD_REPORTS.md)
 - [Application shell dan navigasi](docs/APPLICATION_SHELL.md)
 - [Autentikasi, bootstrap admin, dan RBAC](docs/AUTHENTICATION.md)
 - [Database development dan batas akses](docs/DATABASE.md)

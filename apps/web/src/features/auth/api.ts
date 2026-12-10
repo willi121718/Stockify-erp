@@ -29,10 +29,10 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(
+async function fetchResponse(
   path: string,
   init: RequestInit = {},
-): Promise<T> {
+): Promise<Response> {
   const response = await fetch(`${base}/api${path}`, {
     ...init,
     credentials: "include",
@@ -46,8 +46,20 @@ export async function request<T>(
       typeof error?.error === "string" ? error.error : "Permintaan gagal.",
     );
   }
+  return response;
+}
+
+export async function request<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const response = await fetchResponse(path, init);
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
+}
+
+export async function requestFile(path: string) {
+  return (await fetchResponse(path)).blob();
 }
 
 export function formError(error: unknown) {

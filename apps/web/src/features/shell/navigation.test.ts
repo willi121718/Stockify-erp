@@ -6,7 +6,7 @@ it.each([
   ["WAREHOUSE", ["Pembelian", "Penjualan"]],
   ["PURCHASING", ["Pemasok", "Pembelian"]],
   ["SALES", ["Pelanggan", "Penjualan"]],
-  ["MANAGER", ["Pembelian", "Penjualan", "Laporan", "Audit log"]],
+  ["MANAGER", ["Pembelian", "Penjualan", "Audit log"]],
 ] as const)(
   "menerapkan menu master dan inventaris untuk %s",
   (role, roleItems) => {
@@ -19,6 +19,7 @@ it.each([
       "Gudang",
       "Inventaris",
       "Profil saya",
+      "Laporan",
     ];
     if (role === "ADMIN" || role === "WAREHOUSE" || role === "MANAGER") {
       common.push(

@@ -107,7 +107,9 @@ export function ReferenceSelect({
                 ? "Semua pemasok"
                 : resource === "customers"
                   ? "Semua pelanggan"
-                  : "Semua kategori"
+                  : resource === "products"
+                    ? "Semua produk"
+                    : "Semua kategori"
             : "Pilih " + label.toLowerCase()}
         </option>
         {options.map((item) => (

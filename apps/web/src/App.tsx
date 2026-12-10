@@ -10,8 +10,9 @@ import {
 import { roleLabel, UsersPage } from "@/features/auth/users";
 import { FinancePage } from "@/features/finance/FinancePage";
 import { canReadFinance, financePath } from "@/features/finance/model";
-import { ApiStatus } from "@/features/health/ApiStatus";
-import { visibleNavigation } from "@/features/shell/navigation";
+import { Dashboard } from "@/features/dashboard/Dashboard";
+import { ReportsPage } from "@/features/reports/ReportsPage";
+import { reportsPath } from "@/features/reports/model";
 import {
   InventoryPage,
   StockHistoryPage,
@@ -31,78 +32,6 @@ import { PurchasingModule } from "@/features/purchasing/PurchasingPage";
 import { canReadPurchasing } from "@/features/purchasing/model";
 
 type Session = { user: User; organization?: { name: string } };
-
-function Dashboard({
-  user,
-  organization,
-}: {
-  user: User;
-  organization?: string;
-}) {
-  const planned = visibleNavigation(user.role)
-    .flatMap((group) => group.items)
-    .filter((item) => !item.path);
-  return (
-    <>
-      <PageHeader
-        title="Dashboard"
-        description="Informasi ruang kerja dan akses yang tersedia."
-      />
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-        <div className="grid content-start gap-5">
-          <section className={panelClass}>
-            <p className="text-xs font-semibold uppercase tracking-[0.15em] text-link">
-              Ruang kerja
-            </p>
-            <h2 className="mt-3 break-words text-2xl font-semibold tracking-tight">
-              Halo, {user.name}
-            </h2>
-            <dl className="mt-5 grid gap-4 border-t border-line pt-4 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-muted">Organisasi</dt>
-                <dd className="mt-1 break-words font-medium">
-                  {organization ?? "Memuat identitas organisasi"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-muted">Role</dt>
-                <dd className="mt-1 font-medium">{roleLabel(user.role)}</dd>
-              </div>
-            </dl>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <Button asChild>
-                <Link to="/profil">Lihat profil</Link>
-              </Button>
-              {user.role === "ADMIN" && (
-                <Button asChild variant="outline">
-                  <Link to="/pengguna">Kelola pengguna</Link>
-                </Button>
-              )}
-            </div>
-          </section>
-          <section className={panelClass}>
-            <h2 className="font-semibold">Ketersediaan modul</h2>
-            <ul className="mt-3 divide-y divide-line">
-              {planned.map((item) => (
-                <li
-                  key={item.label}
-                  className="flex flex-wrap justify-between gap-1 py-2 text-sm"
-                >
-                  <span>{item.label}</span>
-                  <span className="text-muted">Segera hadir</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-        <div className="grid content-start gap-5 sm:grid-cols-2 xl:grid-cols-1">
-          <ApiStatus />
-          <ApiStatus readiness />
-        </div>
-      </div>
-    </>
-  );
-}
 
 function Profile({
   user,
@@ -272,6 +201,10 @@ export default function App() {
                 <RouteState type="forbidden" />
               )
             }
+          />
+          <Route
+            path={reportsPath + "/:dataset?"}
+            element={<ReportsPage role={user.role} />}
           />
           <Route
             path={financePath}

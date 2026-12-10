@@ -66,7 +66,7 @@ export const navigation: { label: string; items: NavItem[] }[] = [
         path: financePath,
         roles: financeRoles,
       },
-      { label: "Laporan", short: "LP", roles: ["MANAGER"] },
+      { label: "Laporan", short: "LP", path: "/laporan", roles },
       { label: "Pengguna", short: "PG", path: "/pengguna", roles: ["ADMIN"] },
       { label: "Audit log", short: "AL", roles: ["MANAGER"] },
       { label: "Profil saya", short: "PS", path: "/profil", roles },

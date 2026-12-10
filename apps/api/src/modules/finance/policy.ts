@@ -5,7 +5,7 @@ export type FinanceScope = "purchase" | "sales" | "combined";
 const maxDays = 366;
 const dayMillis = 86_400_000;
 
-function calendarDate(value: unknown) {
+export function calendarDate(value: unknown) {
   if (typeof value !== "string" || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) {
     throw new AuthError(400, "Tanggal harus menggunakan format YYYY-MM-DD.");
   }
