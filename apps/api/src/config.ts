@@ -26,15 +26,17 @@ export function readServerConfig(env: NodeJS.ProcessEnv = process.env) {
     );
   }
 
-  const trustedProxies = env.TRUST_PROXY?.trim()
-    ? env.TRUST_PROXY.split(",").map((entry) => entry.trim())
-    : [];
+  const proxy = env.TRUST_PROXY?.trim();
+  const trustedProxies =
+    proxy === "1"
+      ? (1 as const)
+      : (proxy?.split(",").map((ip) => ip.trim()) ?? []);
   if (
-    trustedProxies.length > 16 ||
-    trustedProxies.some((entry) => !isIP(entry))
+    trustedProxies !== 1 &&
+    (trustedProxies.length > 16 || trustedProxies.some((ip) => !isIP(ip)))
   ) {
     throw new Error(
-      "TRUST_PROXY hanya menerima maksimal 16 alamat proxy IP eksplisit.",
+      "TRUST_PROXY harus berisi 1 untuk satu hop ingress atau maksimal 16 alamat IP proxy eksplisit.",
     );
   }
 
@@ -44,5 +46,14 @@ export function readServerConfig(env: NodeJS.ProcessEnv = process.env) {
   if (databaseUrl && env.NODE_TLS_REJECT_UNAUTHORIZED === "0")
     throw new Error("Verifikasi sertifikat TLS wajib untuk koneksi database.");
 
-  return { host, port, databaseUrl, webOrigin, production, trustedProxies };
+  const serveWeb = env.SERVE_WEB === "true";
+  return {
+    host,
+    port,
+    databaseUrl,
+    webOrigin,
+    production,
+    trustedProxies,
+    serveWeb,
+  };
 }

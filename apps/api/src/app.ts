@@ -1,6 +1,10 @@
 import cors from "cors";
-import express, { type ErrorRequestHandler } from "express";
+import express, {
+  type ErrorRequestHandler,
+  type RequestHandler,
+} from "express";
 import { protectHttp, type HttpSecurity } from "./http-security.js";
+import { frontendRoutes } from "./frontend.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
 import { createReadyRoutes } from "./modules/health/ready.routes.js";
 
@@ -61,19 +65,22 @@ const handleError: ErrorRequestHandler = (error, _request, response, next) => {
   response.status(500).json({ error: "Terjadi kesalahan pada server." });
 };
 
+const notFound: RequestHandler = (_request, response) => {
+  response.status(404).json({ error: "Endpoint tidak ditemukan." });
+};
+
 export function createApp(
   webOrigin: string,
   checkDatabase?: () => Promise<unknown>,
   database?: PrismaClient,
   security: HttpSecurity = {},
+  frontendRoot?: string,
 ) {
   const app = express();
+  const proxy = security.trustedProxies;
 
   app.disable("x-powered-by");
-  app.set(
-    "trust proxy",
-    security.trustedProxies?.length ? security.trustedProxies : false,
-  );
+  app.set("trust proxy", proxy === 1 || proxy?.length ? proxy : false);
   app.use(protectHttp(security.production ?? false));
   app.use(
     cors({
@@ -171,9 +178,9 @@ export function createApp(
         .json({ error: "Autentikasi tidak tersedia." });
     });
   }
-  app.use((_request, response) => {
-    response.status(404).json({ error: "Endpoint tidak ditemukan." });
-  });
+  app.use("/api", notFound);
+  if (frontendRoot) app.use(frontendRoutes(frontendRoot));
+  app.use(notFound);
   app.use(handleError);
 
   return app;

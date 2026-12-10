@@ -3,7 +3,7 @@ import { AuthError } from "./modules/auth/policy.js";
 
 export type HttpSecurity = {
   production?: boolean;
-  trustedProxies?: string[];
+  trustedProxies?: string[] | 1;
 };
 
 export function protectHttp(production: boolean): RequestHandler {

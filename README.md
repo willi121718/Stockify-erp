@@ -13,7 +13,7 @@ MVP mencakup autentikasi dan RBAC, dashboard, data master produk dan mitra, perg
 
 ## Status
 
-Project Manager telah menerima WP-A01 sampai WP-F01. Tahap A sampai E telah ditutup. WP-F02 menyiapkan kandidat Stockify ERP v1 RC1 untuk verifikasi deployment pada WP-G01.
+Project Manager telah menerima WP-A01 sampai WP-F02 dan menutup Tahap A sampai F. WP-G01 menyiapkan deployment portofolio Stockify ERP v1 RC1 pada Render Free dan database Supabase portofolio terpisah.
 
 ## Pengembangan lokal
 
@@ -64,6 +64,7 @@ Prisma Client digenerate saat instalasi. Jika diperlukan, jalankan `npm.cmd run 
 - [Dashboard, laporan operasional, dan ekspor CSV](docs/DASHBOARD_REPORTS.md)
 - [Keamanan kandidat deployment portofolio](docs/SECURITY.md)
 - [Runbook rilis dan rollback RC1](docs/RELEASE_RUNBOOK.md)
+- [Deployment portofolio dan konfigurasi Render](docs/DEPLOYMENT.md)
 - [Application shell dan navigasi](docs/APPLICATION_SHELL.md)
 - [Autentikasi, bootstrap admin, dan RBAC](docs/AUTHENTICATION.md)
 - [Database development dan batas akses](docs/DATABASE.md)

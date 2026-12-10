@@ -1,11 +1,35 @@
 import { createServer } from "node:http";
+import { accessSync, constants } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { createApp } from "./app.js";
 import { createDatabase } from "./db/client.js";
 import { readServerConfig } from "./config.js";
 
 function startServer() {
-  const { host, port, webOrigin, databaseUrl, production, trustedProxies } =
-    readServerConfig();
+  const {
+    host,
+    port,
+    webOrigin,
+    databaseUrl,
+    production,
+    trustedProxies,
+    serveWeb,
+  } = readServerConfig();
+  const frontendRoot = serveWeb
+    ? fileURLToPath(new URL("../../web/dist/", import.meta.url))
+    : undefined;
+  if (frontendRoot) {
+    try {
+      accessSync(
+        new URL("../../web/dist/index.html", import.meta.url),
+        constants.R_OK,
+      );
+    } catch {
+      throw new Error(
+        "Build frontend belum tersedia. Jalankan build workspace terlebih dahulu.",
+      );
+    }
+  }
   const database = databaseUrl ? createDatabase(databaseUrl) : undefined;
   const checkDatabase = database
     ? async () => {
@@ -21,10 +45,13 @@ function startServer() {
     : undefined;
   const server = createServer(
     { maxHeaderSize: 8192, headersTimeout: 10_000, requestTimeout: 15_000 },
-    createApp(webOrigin, checkDatabase, database, {
-      production,
-      trustedProxies,
-    }),
+    createApp(
+      webOrigin,
+      checkDatabase,
+      database,
+      { production, trustedProxies },
+      frontendRoot,
+    ),
   );
 
   let stopping = false;

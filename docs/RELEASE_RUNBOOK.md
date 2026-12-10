@@ -22,7 +22,8 @@ Instalasi workspace API menjalankan `prisma generate` melalui postinstall. Jika 
 | Runtime API | `NODE_ENV` | `production`. |
 | Runtime API | `WEB_ORIGIN` | Origin frontend kanonis seperti `https://erp.example.test`, tanpa path atau slash akhir. |
 | Runtime API | `HOST`, `PORT` | Default `127.0.0.1` dan `3001`. Sesuaikan dengan jaringan privat ingress yang dipilih. |
-| Runtime API | `TRUST_PROXY` | Kosong sampai alamat IP proxy tepercaya diketahui. Contoh pengujian loopback `127.0.0.1`. |
+| Runtime API | `TRUST_PROXY` | Kosong secara default. Gunakan alamat IP proxy tepercaya atau `1` bila ingress terverifikasi selalu satu hop. |
+| Runtime API | `SERVE_WEB` | `true` untuk menyajikan `apps/web/dist` dan fallback SPA dari Express. Gunakan build frontend yang sama dengan API. |
 | Runtime API | `SUPABASE_PROJECT_REF`, `DATABASE_URL` | Project ref konfigurasi tujuan dan URI rahasia role `stockify_runtime`. URL mengarah ke database `postgres`, schema `stockify`, port `5432`, dan TLS `verify-full`. |
 | Administrasi | `SUPABASE_PROJECT_REF`, `DIRECT_URL` | Project ref yang sama dan URI rahasia admin `postgres`. Salurkan hanya ke proses migrasi, seed terkontrol, bootstrap, atau pemeriksaan izin. |
 
@@ -66,7 +67,7 @@ CI memeriksa push dan pull request ke `master` dengan izin baca, instalasi lockf
 | Supabase development | PO dan Goods Receipt menambah 10 unit. Sales Order dan Goods Issue mengurangi 4 unit. Saldo akhir 6 unit dengan urutan posting 2. Dashboard dan Financial Summary mencatat kenaikan masing-masing Rp121,00 untuk penerimaan dan Rp100,80 untuk pengeluaran. CSV menampilkan `6.000`. |
 | Browser dan keamanan | Chrome memverifikasi login, cookie `Secure`, dashboard, audit perubahan nama akun fixture, dan logout. Pemeriksaan API mencakup cookie `HttpOnly` dan `SameSite=Lax`, HTTP 401 dan 403, isolasi nominal untuk Warehouse, CSRF, CORS, revokasi sesi, dan pengaturan organisasi baca-saja. Bukti WP-F01 dipakai kembali untuk kontrol append-only dan audit dependensi. |
 | Migrasi dan cleanup | Prisma melaporkan skema mutakhir. Delapan checksum cocok hingga `20261210000700_security_audit`. Koneksi admin dan runtime terpisah dengan TLS `verify-full`. Seluruh fixture dibersihkan dan fingerprint 24 tabel identik sebelum dan sesudah pengujian. Proses uji, profil Chrome, kunci, dan CA HTTPS loopback dibersihkan. |
-| Backup Git dan CI | Menunggu URL repositori GitHub privat dan izin push dari owner. Belum tersedia remote backup atau hasil GitHub Actions untuk SHA kandidat. |
+| Backup Git dan CI | SHA `3302851f66f033f8cc9bcd17fd9f0bd99589e58d` terverifikasi pada `master` lokal dan remote privat. CI lulus pada SHA itu. [GitHub Actions RC1](https://github.com/willi121718/Stockify-erp/actions/runs/48604090314) |
 
 Pemeriksaan HTTPS loopback mencakup perilaku aplikasi dan browser. Validasi domain deployment, konfigurasi proxy dan header hosting, serta pengujian pemulihan backup dilakukan pada WP-G01 setelah persetujuan Project Manager.
 
