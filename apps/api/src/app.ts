@@ -15,6 +15,7 @@ import {
 } from "./modules/inventory/read.js";
 import { warehouseRoutes } from "./modules/inventory/warehouses.js";
 import { inventoryDocuments } from "./modules/inventory/documents.js";
+import { purchasingRoutes } from "./modules/purchasing/routes.js";
 import { userRoutes } from "./modules/users/routes.js";
 
 const handleError: ErrorRequestHandler = (error, _request, response, next) => {
@@ -62,6 +63,14 @@ export function createApp(
     app.use("/api/auth", router);
     app.use("/api/users", userRoutes(database, auth, webOrigin));
     app.use("/api/warehouses", warehouseRoutes(database, auth, webOrigin));
+    app.use(
+      "/api/purchasing/orders",
+      purchasingRoutes(database, auth, webOrigin, "orders"),
+    );
+    app.use(
+      "/api/purchasing/receipts",
+      purchasingRoutes(database, auth, webOrigin, "receipts"),
+    );
     app.use(
       "/api/inventory/adjustments",
       inventoryDocuments(database, auth, webOrigin, "adjustments"),

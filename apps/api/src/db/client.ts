@@ -6,7 +6,8 @@ export function createDatabase(connectionString: string) {
     {
       connectionString,
       max: 3,
-      connectionTimeoutMillis: 2_000,
+      // Opening a TLS session through the pooler can take longer than a query.
+      connectionTimeoutMillis: 5_000,
       query_timeout: 2_000,
       statement_timeout: 2_000,
     },

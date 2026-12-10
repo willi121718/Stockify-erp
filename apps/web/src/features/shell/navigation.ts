@@ -1,6 +1,7 @@
 import { roles, type Role } from "@/features/auth/api";
 
 import { masterResources } from "@/features/master/resources";
+import { purchaseRoles } from "@/features/purchasing/model";
 import {
   operationReadRoles,
   operations as inventoryOperations,
@@ -38,7 +39,12 @@ export const navigation: { label: string; items: NavItem[] }[] = [
         path: "/riwayat-stok",
         roles: operationReadRoles,
       },
-      { label: "Pembelian", short: "PB", roles: [...operations, "PURCHASING"] },
+      {
+        label: "Pembelian",
+        short: "PB",
+        path: "/pembelian",
+        roles: purchaseRoles,
+      },
       { label: "Penjualan", short: "PJ", roles: [...operations, "SALES"] },
     ],
   },

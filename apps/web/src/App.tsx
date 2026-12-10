@@ -23,6 +23,8 @@ import { MasterPage } from "@/features/master/MasterPage";
 import { canReadMaster, masterResources } from "@/features/master/resources";
 import { Shell } from "@/features/shell/Shell";
 import { PageHeader, RouteState } from "@/features/shell/States";
+import { PurchasingModule } from "@/features/purchasing/PurchasingPage";
+import { canReadPurchasing } from "@/features/purchasing/model";
 
 type Session = { user: User; organization?: { name: string } };
 
@@ -262,6 +264,16 @@ export default function App() {
             element={
               canReadOperations(user.role) ? (
                 <StockHistoryPage role={user.role} />
+              ) : (
+                <RouteState type="forbidden" />
+              )
+            }
+          />
+          <Route
+            path="/pembelian/*"
+            element={
+              canReadPurchasing(user.role) ? (
+                <PurchasingModule role={user.role} />
               ) : (
                 <RouteState type="forbidden" />
               )

@@ -32,11 +32,11 @@ Usulan berikut memerlukan penerimaan Project Manager. R = baca, C = buat, U = ub
 | Gudang (WP-C02) | R/C/U | R/C/U | R | R | R |
 | Supplier | R/C/U | — | R/C/U | — | — |
 | Pelanggan | R/C/U | — | — | R/C/U | — |
-| Pesanan pembelian | — | R (referensi penerimaan) | R/C/U/E (konfirmasi atau batalkan) | — | R |
+| Pesanan pembelian | R/C/U/E (konfirmasi atau batalkan) | R (referensi penerimaan, tanpa nominal) | R/C/U/E (konfirmasi atau batalkan) | — | R |
 | Pesanan penjualan | — | R (referensi pengeluaran) | — | R/C/U/E (konfirmasi atau batalkan) | R |
 | Saldo stok | R | R | R | R | R |
 | Pergerakan stok | R | R | — | — | R |
-| Penerimaan barang | — | R/C/U/E (posting) | R (terkait pembelian) | — | R |
+| Penerimaan barang | R/C/U/E (posting dan pembatalan draf) | R/C/U/E (posting dan pembatalan draf, tanpa nominal) | R | — | R |
 | Pengeluaran barang | — | R/C/U/E (posting) | — | R (terkait penjualan) | R |
 | Stok awal, transfer, dan penyesuaian | R/C/U/E (posting dan pembatalan draf) | R/C/U/E (posting dan pembatalan draf) | — | — | R |
 | Dashboard, ringkasan keuangan, laporan, dan CSV | — | — | — | — | R/E (ekspor) |

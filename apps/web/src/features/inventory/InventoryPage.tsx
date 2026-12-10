@@ -7,6 +7,7 @@ import { PageHeader } from "@/features/shell/States";
 import { ReferenceSelect } from "@/features/master/ReferenceSelect";
 import type { MasterList, Reference } from "@/features/master/resources";
 import { canReadOperations, operations } from "./operation-types";
+import { receiptPath } from "@/features/purchasing/model";
 
 type InventoryRow = {
   id: string;
@@ -35,6 +36,7 @@ const formatDate = new Intl.DateTimeFormat("id-ID", {
 const quantity = (value: string) => value.replace(".", ",");
 
 function movementDirection(row: Movement) {
+  if (row.referenceType === "PURCHASE_RECEIPT") return "Penerimaan pembelian";
   const increase = row.movementType === "INCREASE";
   if (row.referenceType === "OPENING_STOCK") return "Stok awal";
   if (row.referenceType === "STOCK_ADJUSTMENT")
@@ -45,6 +47,16 @@ function movementDirection(row: Movement) {
 }
 
 function MovementReference({ row }: { row: Movement }) {
+  if (row.referenceType === "PURCHASE_RECEIPT" && row.referenceId) {
+    return (
+      <Link
+        className="block break-all text-xs text-link hover:underline"
+        to={receiptPath(row.referenceId)}
+      >
+        {"GR-" + row.referenceId.toUpperCase()}
+      </Link>
+    );
+  }
   const operation = operations.find((item) => item.type === row.referenceType);
   if (operation && row.referenceId) {
     return (

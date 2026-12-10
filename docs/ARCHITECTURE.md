@@ -54,14 +54,16 @@ Relasi berikut memandu desain WP-B02. Nama entitas adalah konsep domain. Skema P
 | `StockMovement` | Banyak pergerakan dapat terjadi untuk satu pasangan Product dan Warehouse. Setiap pergerakan menyimpan delta kuantitas bertanda, aktor, waktu posting, serta satu referensi detail sumber yang sah. |
 | `StockTransfer`, `StockTransferItem` | Header memiliki satu gudang asal dan satu gudang tujuan yang berbeda. Satu header memiliki banyak detail produk dan kuantitas. Setiap detail terposting menghasilkan satu pergerakan keluar dan satu masuk. |
 | `StockAdjustment`, `StockAdjustmentItem` | Header memiliki satu gudang, alasan, dan tipe stok awal atau penyesuaian. Detail menyimpan hitungan fisik, kuantitas tercatat, dan urutan posting saat hitungan. Setiap detail dengan selisih menghasilkan satu pergerakan. |
-| `PurchaseOrder`, `PurchaseOrderItem` | Header merujuk satu Supplier dan memuat banyak detail Product, kuantitas pesanan, dan harga satuan historis. |
-| `GoodsReceipt`, `GoodsReceiptItem` | Header merujuk satu PurchaseOrder dan satu Warehouse. Detail merujuk satu PurchaseOrderItem dari pesanan yang sama dan merekam kuantitas diterima serta harga satuan pesanan yang berlaku. Setiap detail terposting menghasilkan satu pergerakan masuk. |
+| `PurchaseOrder`, `PurchaseOrderItem` | Header merujuk satu Supplier dan satu Warehouse. Baris menyimpan produk, kuantitas, satuan dan harga historis, serta subtotal. |
+| `GoodsReceipt`, `GoodsReceiptItem` | Header mengambil Warehouse dari PurchaseOrder. Baris merujuk PurchaseOrderItem dari pesanan yang sama dan merekam kuantitas diterima. Harga historis dibaca dari pesanan. Setiap baris terposting menghasilkan satu pergerakan masuk. |
 | `SalesOrder`, `SalesOrderItem` | Header merujuk satu Customer dan memuat banyak detail Product, kuantitas pesanan, dan harga satuan historis. |
 | `GoodsIssue`, `GoodsIssueItem` | Header merujuk satu SalesOrder dan satu Warehouse. Detail merujuk satu SalesOrderItem dari pesanan yang sama dan merekam kuantitas dikeluarkan serta harga satuan pesanan yang berlaku. Setiap detail terposting menghasilkan satu pergerakan keluar. |
 | `AuditLog` | Banyak kejadian per User. Setiap kejadian menyimpan aktor, tindakan, identitas target, dan waktu kejadian. |
 | `Setting` | Satu nilai konfigurasi global per kunci unik. Perubahan mencatat aktor dan waktu. |
 
-Header dapat memiliki detail kosong saat draf dan harus memiliki setidaknya satu detail valid saat konfirmasi atau posting. Kardinalitas pesanan ke dokumen pemenuhan yang terposting menunggu keputusan partial fulfillment. Detail menyimpan kuantitas transaksi dan unit historis yang berlaku, serta harga historis untuk detail pembelian dan penjualan. Simpan atribusi dan waktu pembuatan, perubahan draf, konfirmasi, pembatalan, atau posting sesuai operasi. Gunakan foreign key untuk referensi domain dan penghapusan terbatas pada data yang sudah menjadi bagian dari histori.
+PO dan GR memuat 1 sampai 12 baris sejak draf. Satu PO dapat memiliki beberapa penerimaan terposting. [Kontrak pemenuhan pembelian](PURCHASING.md)
+
+Kardinalitas dokumen pemenuhan penjualan mengikuti keputusan WP-D02. Konfirmasi atau posting membutuhkan detail valid. Simpan atribusi dan waktu pembuatan, perubahan draf, konfirmasi, pembatalan, atau posting sesuai operasi. Gunakan foreign key untuk referensi domain dan penghapusan terbatas pada data yang sudah menjadi bagian dari histori.
 
 Pergerakan stok harus dapat ditelusuri ke tepat satu detail receipt, issue, transfer, atau adjustment. Terapkan referensi yang dapat divalidasi database dan keunikan identitas sumber per arah untuk mencegah pergerakan duplikat. Status posting per header, penguncian transaksi, serta batas pemenuhan per baris melindungi dari posting ulang dan duplikasi lintas dokumen. Rinciannya ada di [aturan bisnis](BUSINESS_RULES.md).
 

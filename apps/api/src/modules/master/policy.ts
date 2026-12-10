@@ -14,6 +14,8 @@ export type Resource =
   | "customers"
   | "warehouses"
   | "inventoryDocuments"
+  | "purchaseOrders"
+  | "goodsReceipts"
   | "inventoryBalances"
   | "inventoryMovements";
 export type Auth = ReturnType<typeof createAuthService>;
@@ -27,6 +29,12 @@ export function masterPermission(
     return !write && Object.hasOwn(Role, role);
   if (resource === "inventoryMovements")
     return !write && ["ADMIN", "WAREHOUSE", "MANAGER"].includes(role);
+  if (resource === "purchaseOrders" || resource === "goodsReceipts") {
+    if (role === "ADMIN") return true;
+    if (role === "PURCHASING") return !write || resource === "purchaseOrders";
+    if (role === "WAREHOUSE") return !write || resource === "goodsReceipts";
+    return !write && role === "MANAGER";
+  }
   if (resource === "inventoryDocuments")
     return (
       role === "ADMIN" || role === "WAREHOUSE" || (!write && role === "MANAGER")

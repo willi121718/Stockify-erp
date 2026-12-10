@@ -36,6 +36,7 @@ function Navigation({
                 {item.path ? (
                   <NavLink
                     end={
+                      item.path !== "/pembelian" &&
                       !operations.some(
                         (operation) => operation.path === item.path,
                       )
@@ -109,6 +110,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
 }
 
 const pages: Record<string, string> = {
+  "/pembelian": "Pembelian",
   "/inventaris": "Inventaris",
   "/riwayat-stok": "Riwayat Stok",
   ...Object.fromEntries(
@@ -211,6 +213,9 @@ export function Shell({
               </p>
               <p className="truncate text-sm font-semibold">
                 {pages[location.pathname] ??
+                  (location.pathname.startsWith("/pembelian/")
+                    ? "Pembelian"
+                    : undefined) ??
                   operations.find((operation) =>
                     location.pathname.startsWith(operation.path + "/"),
                   )?.label ??
