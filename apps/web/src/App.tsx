@@ -23,6 +23,8 @@ import { MasterPage } from "@/features/master/MasterPage";
 import { canReadMaster, masterResources } from "@/features/master/resources";
 import { Shell } from "@/features/shell/Shell";
 import { PageHeader, RouteState } from "@/features/shell/States";
+import { SalesModule } from "@/features/sales/SalesPage";
+import { canReadSales } from "@/features/sales/model";
 import { PurchasingModule } from "@/features/purchasing/PurchasingPage";
 import { canReadPurchasing } from "@/features/purchasing/model";
 
@@ -264,6 +266,16 @@ export default function App() {
             element={
               canReadOperations(user.role) ? (
                 <StockHistoryPage role={user.role} />
+              ) : (
+                <RouteState type="forbidden" />
+              )
+            }
+          />
+          <Route
+            path="/penjualan/*"
+            element={
+              canReadSales(user.role) ? (
+                <SalesModule role={user.role} />
               ) : (
                 <RouteState type="forbidden" />
               )

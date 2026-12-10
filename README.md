@@ -58,6 +58,7 @@ Prisma Client digenerate saat instalasi. Jika diperlukan, jalankan `npm.cmd run 
 - [Gudang, inventory engine, dan rekonsiliasi](docs/INVENTORY_ENGINE.md)
 - [Stok awal, penyesuaian, transfer, dan riwayat stok](docs/INVENTORY_OPERATIONS.md)
 - [Pesanan pembelian dan penerimaan barang](docs/PURCHASING.md)
+- [Pesanan penjualan dan pengeluaran barang](docs/SALES.md)
 - [Application shell dan navigasi](docs/APPLICATION_SHELL.md)
 - [Autentikasi, bootstrap admin, dan RBAC](docs/AUTHENTICATION.md)
 - [Database development dan batas akses](docs/DATABASE.md)

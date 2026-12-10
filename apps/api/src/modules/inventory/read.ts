@@ -58,7 +58,8 @@ function filters(
     referenceType !== "OPENING_STOCK" &&
     referenceType !== "STOCK_ADJUSTMENT" &&
     referenceType !== "STOCK_TRANSFER" &&
-    referenceType !== "PURCHASE_RECEIPT"
+    referenceType !== "PURCHASE_RECEIPT" &&
+    referenceType !== "SALES_ISSUE"
   )
     throw new AuthError(400, "Tipe dokumen stok tidak valid.");
   return {

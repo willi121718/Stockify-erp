@@ -16,6 +16,8 @@ export type Resource =
   | "inventoryDocuments"
   | "purchaseOrders"
   | "goodsReceipts"
+  | "salesOrders"
+  | "goodsIssues"
   | "inventoryBalances"
   | "inventoryMovements";
 export type Auth = ReturnType<typeof createAuthService>;
@@ -33,6 +35,12 @@ export function masterPermission(
     if (role === "ADMIN") return true;
     if (role === "PURCHASING") return !write || resource === "purchaseOrders";
     if (role === "WAREHOUSE") return !write || resource === "goodsReceipts";
+    return !write && role === "MANAGER";
+  }
+  if (resource === "salesOrders" || resource === "goodsIssues") {
+    if (role === "ADMIN") return true;
+    if (role === "SALES") return !write || resource === "salesOrders";
+    if (role === "WAREHOUSE") return !write || resource === "goodsIssues";
     return !write && role === "MANAGER";
   }
   if (resource === "inventoryDocuments")

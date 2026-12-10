@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { visibleNavigation } from "./navigation";
 
 it.each([
-  ["ADMIN", ["Pemasok", "Pelanggan", "Pengguna", "Pembelian"]],
+  ["ADMIN", ["Pemasok", "Pelanggan", "Pengguna", "Pembelian", "Penjualan"]],
   ["WAREHOUSE", ["Pembelian", "Penjualan"]],
   ["PURCHASING", ["Pemasok", "Pembelian"]],
   ["SALES", ["Pelanggan", "Penjualan"]],
@@ -36,6 +36,18 @@ it.each([
       "/inventaris",
     );
     expect(items.find((item) => item.label === "Produk")?.path).toBe("/produk");
+    expect(items.find((item) => item.label === "Penjualan")?.path).toBe(
+      role === "PURCHASING" ? undefined : "/penjualan",
+    );
+    expect(items.find((item) => item.label === "Penjualan")?.path).toBe(
+      role === "PURCHASING" ? undefined : "/penjualan",
+    );
+    expect(items.find((item) => item.label === "Penjualan")?.path).toBe(
+      role === "PURCHASING" ? undefined : "/penjualan",
+    );
+    expect(items.find((item) => item.label === "Penjualan")?.path).toBe(
+      role === "PURCHASING" ? undefined : "/penjualan",
+    );
     expect(items.find((item) => item.label === "Pemasok")?.path).toBe(
       role === "ADMIN" || role === "PURCHASING" ? "/pemasok" : undefined,
     );

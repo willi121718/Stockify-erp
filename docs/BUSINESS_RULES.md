@@ -24,7 +24,7 @@ Kesalahan validasi, stok tidak cukup, atau kegagalan penulisan membatalkan selur
 | Transfer | Warehouse memilih gudang asal dan tujuan, memasukkan produk dan kuantitas, lalu meminta posting transfer. | Backend memvalidasi izin, gudang, kuantitas, dan saldo asal. Commit mencatat pengurangan, penambahan, pergerakan di kedua gudang, dan audit. Salah satu langkah gagal berarti kedua saldo tetap seperti sebelum transaksi. Identitas transfer menjaga retry tetap aman. Histori transfer terposting dipertahankan. |
 | Penyesuaian | Admin atau Warehouse membuat draf beralasan dari hitungan fisik per produk dan gudang, kemudian meminta posting. | Backend membandingkan kuantitas dan urutan posting terhadap snapshot sebelum menghitung delta. Saldo, pergerakan, dan metadata posting dicatat dalam satu transaksi. Histori penyesuaian terposting dipertahankan. |
 
-WP-D01 mendukung penerimaan parsial dengan beberapa receipt untuk satu PO. Kuantitas draf dan batal dikecualikan dari pemenuhan. WP-D02 menetapkan kebijakan pengeluaran parsial. Pemisahan izin pengelolaan pesanan dan eksekusi gudang mengikuti [matriks akses](PRODUCT_SCOPE.md). [Aturan penerimaan](PURCHASING.md)
+WP-D01 mendukung penerimaan parsial dengan beberapa receipt untuk satu PO. Kuantitas draf dan batal dikecualikan dari pemenuhan. WP-D02 mendukung beberapa GI terposting per SO. Konfirmasi SO tidak mereservasi stok. Setiap baris GI harus memenuhi batas sisa SO dan saldo gudang aktual saat posting. [Aturan pengeluaran](SALES.md) Pemisahan izin pengelolaan pesanan dan eksekusi gudang mengikuti [matriks akses](PRODUCT_SCOPE.md). [Aturan penerimaan](PURCHASING.md)
 
 ## Integritas finansial
 

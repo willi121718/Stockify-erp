@@ -11,16 +11,26 @@ export function ReferenceSelect({
   onSelect,
   filter = false,
 }: {
-  resource: "categories" | "units" | "warehouses" | "products" | "suppliers";
+  resource:
+    | "categories"
+    | "units"
+    | "warehouses"
+    | "products"
+    | "suppliers"
+    | "customers";
   label: string;
   name: string;
   selected?: Reference;
-  onSelect: (value: Reference | undefined) => void;
+  onSelect: (
+    value: (Reference & { sellingPrice?: string }) | undefined,
+  ) => void;
   filter?: boolean;
 }) {
   const id = useId();
   const [search, setSearch] = useState("");
-  const [items, setItems] = useState<Reference[]>([]);
+  const [items, setItems] = useState<(Reference & { sellingPrice?: string })[]>(
+    [],
+  );
   const [status, setStatus] = useState<"loading" | "error" | "ready">(
     "loading",
   );
@@ -35,12 +45,11 @@ export function ReferenceSelect({
     });
     const timer = window.setTimeout(() => {
       setStatus("loading");
-      void request<MasterList<Reference & { sku?: string }>>(
-        `/${resource}?${query}`,
-        {
-          signal: controller.signal,
-        },
-      )
+      void request<
+        MasterList<Reference & { sku?: string; sellingPrice?: string }>
+      >(`/${resource}?${query}`, {
+        signal: controller.signal,
+      })
         .then((result) => {
           if (!controller.signal.aborted) {
             setItems(
@@ -96,7 +105,9 @@ export function ReferenceSelect({
               ? "Semua gudang"
               : resource === "suppliers"
                 ? "Semua pemasok"
-                : "Semua kategori"
+                : resource === "customers"
+                  ? "Semua pelanggan"
+                  : "Semua kategori"
             : "Pilih " + label.toLowerCase()}
         </option>
         {options.map((item) => (

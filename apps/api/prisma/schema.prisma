@@ -69,6 +69,12 @@ model User {
   goodsReceiptsCreated    GoodsReceipt[]  @relation("ReceiptCreator")
   goodsReceiptsPosted     GoodsReceipt[]  @relation("ReceiptPoster")
   goodsReceiptsCancelled  GoodsReceipt[]  @relation("ReceiptCanceller")
+  salesOrdersCreated      SalesOrder[]    @relation("SalesCreator")
+  salesOrdersConfirmed    SalesOrder[]    @relation("SalesConfirmer")
+  salesOrdersCancelled    SalesOrder[]    @relation("SalesCanceller")
+  goodsIssuesCreated      GoodsIssue[]    @relation("IssueCreator")
+  goodsIssuesPosted       GoodsIssue[]    @relation("IssuePoster")
+  goodsIssuesCancelled    GoodsIssue[]    @relation("IssueCanceller")
 
   @@unique([organizationId, id])
   @@index([organizationId, role, isActive])
@@ -120,6 +126,7 @@ model Unit {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   purchaseItems PurchaseOrderItem[]
+  salesItems    SalesOrderItem[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, code])
@@ -151,6 +158,7 @@ model Product {
   transferItems   StockTransferItem[]
 
   purchaseItems PurchaseOrderItem[]
+  salesItems    SalesOrderItem[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, sku])
@@ -196,6 +204,9 @@ model Customer {
   updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
+  salesOrders SalesOrder[]
+
+  @@unique([organizationId, id])
   @@unique([organizationId, code])
   @@map("customer")
   @@schema("stockify")
@@ -227,6 +238,7 @@ model Warehouse {
   incomingTransfers StockTransfer[]   @relation("TransferDestination")
 
   purchaseOrders PurchaseOrder[]
+  salesOrders    SalesOrder[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, code])
@@ -491,5 +503,113 @@ model GoodsReceiptItem {
   @@id([organizationId, receiptId, productId])
   @@index([organizationId, purchaseOrderId, productId])
   @@map("goods_receipt_item")
+  @@schema("stockify")
+}
+
+enum SalesOrderStatus {
+  DRAFT
+  CONFIRMED
+  PARTIALLY_FULFILLED
+  FULFILLED
+  CANCELLED
+
+  @@map("sales_order_status")
+  @@schema("stockify")
+}
+
+model SalesOrder {
+  id                   String           @id @default(uuid()) @db.Uuid
+  organizationId       Int              @map("organization_id") @db.SmallInt
+  customerId           String           @map("customer_id") @db.Uuid
+  warehouseId          String           @map("warehouse_id") @db.Uuid
+  status               SalesOrderStatus @default(DRAFT)
+  orderDate            DateTime         @map("order_date") @db.Date
+  expectedDeliveryDate DateTime?        @map("expected_delivery_date") @db.Date
+  notes                String?          @db.VarChar(500)
+  totalAmount          Decimal          @map("total_amount") @db.Decimal(18, 2)
+  version              Int              @default(1)
+  createdBy            String           @map("created_by") @db.Uuid
+  confirmedBy          String?          @map("confirmed_by") @db.Uuid
+  cancelledBy          String?          @map("cancelled_by") @db.Uuid
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  confirmedAt          DateTime?        @map("confirmed_at") @db.Timestamptz(3)
+  cancelledAt          DateTime?        @map("cancelled_at") @db.Timestamptz(3)
+  customer             Customer         @relation(fields: [organizationId, customerId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  warehouse            Warehouse        @relation(fields: [organizationId, warehouseId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  creator              User             @relation("SalesCreator", fields: [organizationId, createdBy], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  confirmer            User?            @relation("SalesConfirmer", fields: [organizationId, confirmedBy], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  canceller            User?            @relation("SalesCanceller", fields: [organizationId, cancelledBy], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  items                SalesOrderItem[]
+  issues               GoodsIssue[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, status, orderDate, id])
+  @@index([organizationId, customerId, orderDate])
+  @@index([organizationId, warehouseId, orderDate])
+  @@map("sales_order")
+  @@schema("stockify")
+}
+
+model SalesOrderItem {
+  organizationId  Int              @map("organization_id") @db.SmallInt
+  salesOrderId    String           @map("sales_order_id") @db.Uuid
+  productId       String           @map("product_id") @db.Uuid
+  unitId          String           @map("unit_id") @db.Uuid
+  unitCode        String           @map("unit_code") @db.VarChar(40)
+  unitName        String           @map("unit_name") @db.VarChar(120)
+  orderedQuantity Decimal          @map("ordered_quantity") @db.Decimal(18, 3)
+  unitPrice       Decimal          @map("unit_price") @db.Decimal(18, 2)
+  subtotal        Decimal          @db.Decimal(18, 2)
+  order           SalesOrder       @relation(fields: [organizationId, salesOrderId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  product         Product          @relation(fields: [organizationId, productId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  unit            Unit             @relation(fields: [organizationId, unitId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  issueItems      GoodsIssueItem[]
+
+  @@id([organizationId, salesOrderId, productId])
+  @@map("sales_order_item")
+  @@schema("stockify")
+}
+
+model GoodsIssue {
+  id             String                  @id @default(uuid()) @db.Uuid
+  organizationId Int                     @map("organization_id") @db.SmallInt
+  salesOrderId   String                  @map("sales_order_id") @db.Uuid
+  status         InventoryDocumentStatus @default(DRAFT)
+  deliveryRef    String?                 @map("delivery_ref") @db.VarChar(120)
+  notes          String?                 @db.VarChar(500)
+  version        Int                     @default(1)
+  createdBy      String                  @map("created_by") @db.Uuid
+  postedBy       String?                 @map("posted_by") @db.Uuid
+  cancelledBy    String?                 @map("cancelled_by") @db.Uuid
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  postedAt       DateTime?               @map("posted_at") @db.Timestamptz(3)
+  cancelledAt    DateTime?               @map("cancelled_at") @db.Timestamptz(3)
+  order          SalesOrder              @relation(fields: [organizationId, salesOrderId], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  creator        User                    @relation("IssueCreator", fields: [organizationId, createdBy], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  poster         User?                   @relation("IssuePoster", fields: [organizationId, postedBy], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  canceller      User?                   @relation("IssueCanceller", fields: [organizationId, cancelledBy], references: [organizationId, id], onDelete: Restrict, onUpdate: Restrict)
+  items          GoodsIssueItem[]
+
+  @@unique([organizationId, id, salesOrderId])
+  @@index([organizationId, salesOrderId, status])
+  @@index([organizationId, status, createdAt, id])
+  @@map("goods_issue")
+  @@schema("stockify")
+}
+
+model GoodsIssueItem {
+  organizationId Int            @map("organization_id") @db.SmallInt
+  issueId        String         @map("issue_id") @db.Uuid
+  salesOrderId   String         @map("sales_order_id") @db.Uuid
+  productId      String         @map("product_id") @db.Uuid
+  issuedQuantity Decimal        @map("issued_quantity") @db.Decimal(18, 3)
+  issue          GoodsIssue     @relation(fields: [organizationId, issueId, salesOrderId], references: [organizationId, id, salesOrderId], onDelete: Restrict, onUpdate: Restrict)
+  orderItem      SalesOrderItem @relation(fields: [organizationId, salesOrderId, productId], references: [organizationId, salesOrderId, productId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([organizationId, issueId, productId])
+  @@index([organizationId, salesOrderId, productId])
+  @@map("goods_issue_item")
   @@schema("stockify")
 }

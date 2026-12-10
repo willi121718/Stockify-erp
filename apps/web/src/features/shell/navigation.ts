@@ -1,13 +1,12 @@
 import { roles, type Role } from "@/features/auth/api";
 
 import { masterResources } from "@/features/master/resources";
+import { salesRoles } from "@/features/sales/model";
 import { purchaseRoles } from "@/features/purchasing/model";
 import {
   operationReadRoles,
   operations as inventoryOperations,
 } from "@/features/inventory/operation-types";
-
-const operations = ["WAREHOUSE", "MANAGER"] as const;
 
 export type NavItem = {
   label: string;
@@ -45,7 +44,12 @@ export const navigation: { label: string; items: NavItem[] }[] = [
         path: "/pembelian",
         roles: purchaseRoles,
       },
-      { label: "Penjualan", short: "PJ", roles: [...operations, "SALES"] },
+      {
+        label: "Penjualan",
+        short: "PJ",
+        path: "/penjualan",
+        roles: salesRoles,
+      },
     ],
   },
   {
