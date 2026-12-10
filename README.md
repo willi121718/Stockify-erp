@@ -13,7 +13,7 @@ MVP mencakup autentikasi dan RBAC, dashboard, data master produk dan mitra, perg
 
 ## Status
 
-Project Manager telah menerima WP-A01 sampai WP-C03, menutup Tahap A sampai C, dan membuka Tahap D. WP-D01 menambahkan pesanan pembelian, penerimaan barang, dan pelacakan pemenuhan parsial. Penerimaan WP-D01 menunggu Project Manager.
+Project Manager telah menerima WP-A01 sampai WP-F01. Tahap A sampai E telah ditutup. WP-F02 menyiapkan kandidat Stockify ERP v1 RC1 untuk verifikasi deployment pada WP-G01.
 
 ## Pengembangan lokal
 
@@ -36,7 +36,7 @@ Salin template jika file `.env` workspace belum tersedia. Kedua layanan juga mem
 
 Buka frontend di `http://localhost:5173`. Jika port API berubah, sesuaikan `PORT` dan `VITE_API_URL`. Untuk mengganti port Vite, jalankan `npm.cmd run dev -w @stockify/web -- --port 5174` dan `npm.cmd run dev -w @stockify/api` di terminal terpisah, lalu sesuaikan `WEB_ORIGIN` menjadi `http://localhost:5174` sebelum menyalakan API.
 
-`GET http://localhost:3001/api/health` mengembalikan HTTP 200 dengan `{"status":"ok","service":"stockify-api"}` saat proses API berjalan. Halaman awal memeriksa endpoint ini langsung dari browser. Frontend dan liveness tetap berjalan tanpa database. `GET http://localhost:3001/api/ready` mengembalikan HTTP 200 saat tabel organisasi dapat dibaca dan HTTP 503 bila koneksi belum dikonfigurasi atau gagal.
+`GET http://localhost:3001/api/health` mengembalikan HTTP 200 dengan `{"status":"ok","service":"stockify-api"}` saat proses API berjalan. Halaman awal memeriksa endpoint ini langsung dari browser. Frontend dan liveness tetap berjalan tanpa database. `GET http://localhost:3001/api/ready` mengembalikan HTTP 200 saat organisasi dan tabel audit dapat diakses. Endpoint mengembalikan HTTP 503 saat akses database belum siap.
 
 ```powershell
 npm.cmd run typecheck
@@ -45,7 +45,7 @@ npm.cmd test
 npm.cmd run build
 ```
 
-Build menghasilkan `apps/web/dist` dan `apps/api/dist`. Setelah build, jalankan API terkompilasi dengan `npm.cmd run start -w @stockify/api`. Frontend menggunakan `VITE_API_URL` yang tersedia saat build.
+Build menghasilkan `apps/web/dist` dan `apps/api/dist`. Setelah build, jalankan API terkompilasi dengan `npm.cmd run start -w @stockify/api`. Frontend menggunakan `VITE_API_URL` yang tersedia saat build. Production memakai route same-origin `/api` jika variabel kosong. Lihat runbook untuk environment production dan prosedur pemulihan.
 
 ## Database development
 
@@ -63,6 +63,7 @@ Prisma Client digenerate saat instalasi. Jika diperlukan, jalankan `npm.cmd run 
 - [Ringkasan keuangan operasional](docs/FINANCIAL_SUMMARY.md)
 - [Dashboard, laporan operasional, dan ekspor CSV](docs/DASHBOARD_REPORTS.md)
 - [Keamanan kandidat deployment portofolio](docs/SECURITY.md)
+- [Runbook rilis dan rollback RC1](docs/RELEASE_RUNBOOK.md)
 - [Application shell dan navigasi](docs/APPLICATION_SHELL.md)
 - [Autentikasi, bootstrap admin, dan RBAC](docs/AUTHENTICATION.md)
 - [Database development dan batas akses](docs/DATABASE.md)
