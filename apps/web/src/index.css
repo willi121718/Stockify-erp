@@ -14,6 +14,10 @@
   --ring: #4f46e5;
   --link: #3730a3;
   --danger: #a8212e;
+  --warning: #8a460e;
+  --warning-panel: #fff4e5;
+  --success: #126044;
+  --success-panel: #e8f6ee;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -29,6 +33,10 @@
   --ring: #a5b4fc;
   --link: #bbc7ff;
   --danger: #ffabb1;
+  --warning: #f4c47b;
+  --warning-panel: #3c2b1c;
+  --success: #8cdec0;
+  --success-panel: #19372e;
 }
 
 @theme inline {
@@ -44,14 +52,26 @@
   --color-ring: var(--ring);
   --color-link: var(--link);
   --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-warning-panel: var(--warning-panel);
+  --color-success: var(--success);
+  --color-success-panel: var(--success-panel);
 }
 
 @layer base {
   body {
     @apply bg-background text-ink antialiased;
   }
-  :where(a, button, summary, input, select):focus-visible {
+  :where(a, button, summary, input, select, textarea):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .login-background {
+    background:
+      radial-gradient(ellipse at 50% 0%, var(--accent), transparent 60%),
+      var(--background);
   }
 }

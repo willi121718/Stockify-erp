@@ -121,6 +121,20 @@ export async function fulfillmentAmounts(
   return new Map(rows.map(({ id, amount }) => [id, amount]));
 }
 
+function trendSeries(source: Prisma.Sql) {
+  return Prisma.sql`(SELECT jsonb_agg(jsonb_build_object(
+    'date', to_char(bucket, 'YYYY-MM-DD'),
+    'value', coalesce(amount,0)::numeric(30,2)::text
+  ) ORDER BY bucket)
+  FROM bounds b
+  CROSS JOIN LATERAL generate_series(
+    date_trunc(b.granularity,b.starts_on::timestamp),
+    date_trunc(b.granularity,b.ends_on::timestamp),
+    ('1 ' || b.granularity)::interval
+  ) AS days(bucket)
+  LEFT JOIN (${source}) values_by_bucket USING (bucket))`;
+}
+
 function aggregate(side: TransactionSide, includeTrend: boolean) {
   const {
     orders,
@@ -184,23 +198,19 @@ function aggregate(side: TransactionSide, includeTrend: boolean) {
       inconsistent_lines AS "inconsistentLines"
       ${
         includeTrend
-          ? Prisma.sql`,
-        (SELECT jsonb_agg(jsonb_build_object(
-          'date', to_char(bucket, 'YYYY-MM-DD'),
-          'value', coalesce(amount,0)::numeric(30,2)::text
-        ) ORDER BY bucket)
-        FROM bounds b
-        CROSS JOIN LATERAL generate_series(
-          date_trunc(b.granularity,b.starts_on::timestamp),
-          date_trunc(b.granularity,b.ends_on::timestamp),
-          ('1 ' || b.granularity)::interval
-        ) AS days(bucket)
-        LEFT JOIN (
+          ? Prisma.sql`, ${trendSeries(Prisma.sql`
           SELECT date_trunc(b.granularity,posted_at AT TIME ZONE b.timezone) AS bucket,
             sum(amount) AS amount
           FROM period_allocations CROSS JOIN bounds b WHERE in_period GROUP BY 1
-        ) values_by_bucket USING (bucket)
-        ) AS trend`
+        `)} AS trend,
+        ${trendSeries(Prisma.sql`
+          SELECT date_trunc(b.granularity,o.order_date::timestamp) AS bucket,
+            sum(o.total_amount) AS amount
+          FROM ${orders} o CROSS JOIN bounds b
+          WHERE o.organization_id=b.id AND o.status IN (${open},${complete})
+            AND o.order_date BETWEEN b.starts_on AND b.ends_on
+          GROUP BY 1
+        `)} AS "orderTrend"`
           : Prisma.empty
       }
     FROM line_totals
@@ -214,6 +224,7 @@ type Aggregate = {
   hasActivity: boolean;
   inconsistentLines: number;
   trend?: { date: string; value: string }[];
+  orderTrend?: { date: string; value: string }[];
 };
 
 type Result = {
@@ -289,6 +300,8 @@ export async function financialSummary(
         granularity: result.granularity,
         ...(purchases && { purchase: purchases.trend }),
         ...(salesTotals && { sales: salesTotals.trend }),
+        ...(purchases && { purchaseOrders: purchases.orderTrend }),
+        ...(salesTotals && { salesOrders: salesTotals.orderTrend }),
       },
     }),
     ...(purchases && {

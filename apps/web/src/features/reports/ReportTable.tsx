@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { formatIdr } from "@/features/master/resources";
+import { StatusTag } from "@/features/shell/StatusTag";
 import {
   decimal,
   isOrder,
@@ -43,7 +44,15 @@ const inventory: Column<Balance>[] = [
   warehouseColumn,
   unitsColumn,
   ["Saldo", (row) => decimal(row.quantityOnHand)],
-  ["Status produk", (row) => (row.product.isActive ? "Aktif" : "Nonaktif")],
+  [
+    "Status produk",
+    (row) => (
+      <StatusTag
+        status={row.product.isActive ? "ACTIVE" : "INACTIVE"}
+        label={row.product.isActive ? "Aktif" : "Nonaktif"}
+      />
+    ),
+  ],
 ];
 const lowStock: Column<LowStock>[] = [
   productColumn,
@@ -108,7 +117,15 @@ function documents(
       (row) => row.party.name,
     ],
     ["Gudang", (row) => row.warehouse.name],
-    ["Status", (row) => statusLabel(dataset, row.status)],
+    [
+      "Status",
+      (row) => (
+        <StatusTag
+          status={row.status}
+          label={statusLabel(dataset, row.status)}
+        />
+      ),
+    ],
     ...(order
       ? ([
           ["Tanggal pesanan", (row) => row.orderDate],
@@ -197,7 +214,7 @@ function Table<T extends { id: string }>({
         className="w-full min-w-[36rem] text-left text-sm"
         aria-label={label}
       >
-        <thead className="border-b border-line text-muted">
+        <thead className="border-b border-line bg-background text-muted">
           <tr>
             {columns.map(([title]) => (
               <th
@@ -212,7 +229,7 @@ function Table<T extends { id: string }>({
         </thead>
         <tbody className="divide-y divide-line">
           {rows.map((row) => (
-            <tr key={row.id}>
+            <tr key={row.id} className="hover:bg-accent/50">
               {columns.map(([title, value]) => (
                 <td key={title} className="px-3 py-3 align-top tabular-nums">
                   {value(row)}

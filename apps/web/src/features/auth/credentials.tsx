@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { useTheme } from "@/features/shell/preferences";
 import { formError, send, type User } from "./api";
 
 export const fieldClass =
@@ -8,6 +9,7 @@ export const panelClass =
   "rounded-2xl border border-line bg-panel p-5 shadow-sm sm:p-7";
 
 export function LoginForm({ onLogin }: { onLogin: (user: User) => void }) {
+  useTheme();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -31,7 +33,10 @@ export function LoginForm({ onLogin }: { onLogin: (user: User) => void }) {
 
   return (
     <section className={panelClass}>
-      <h2 className="text-xl font-semibold">Masuk</h2>
+      <h2 className="text-xl font-semibold tracking-tight">Masuk</h2>
+      <p className="mt-1 text-sm text-muted">
+        Gunakan akun yang diberikan oleh administrator.
+      </p>
       <form onSubmit={submit} className="mt-5 space-y-4">
         <label className="block space-y-1 text-sm font-medium">
           Email
@@ -56,11 +61,14 @@ export function LoginForm({ onLogin }: { onLogin: (user: User) => void }) {
           />
         </label>
         {error && (
-          <p role="alert" className="text-sm text-danger">
+          <p
+            role="alert"
+            className="rounded-lg border border-danger/25 bg-danger/5 px-3 py-2 text-sm text-danger"
+          >
             {error}
           </p>
         )}
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" className="h-11 w-full" disabled={busy}>
           {busy ? "Memeriksa…" : "Masuk"}
         </Button>
       </form>

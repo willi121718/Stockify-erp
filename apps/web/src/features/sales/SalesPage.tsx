@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { StatusTag } from "@/features/shell/StatusTag";
 import {
   Link,
   NavLink,
@@ -260,7 +261,7 @@ function DocumentList({ kind, role }: { kind: Kind; role: Role }) {
                     </div>
                     <div>
                       {order ? row.orderDate : displayTime(row.createdAt)}
-                      <p className="font-medium">{label(row)}</p>
+                      <StatusTag status={row.status} label={label(row)} />
                     </div>
                     {order && row.totalAmount !== undefined && (
                       <p className="font-semibold">
@@ -418,7 +419,9 @@ function DocumentContents({
       <dl className="mt-4 grid gap-3 sm:grid-cols-2 text-sm">
         <div>
           <dt className="text-muted">Status</dt>
-          <dd className="font-semibold">{label(item)}</dd>
+          <dd>
+            <StatusTag status={item.status} label={label(item)} />
+          </dd>
         </div>
         <div>
           <dt className="text-muted">Pelanggan</dt>

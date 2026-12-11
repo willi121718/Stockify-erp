@@ -3,17 +3,27 @@ import { Link } from "react-router";
 export function PageHeader({
   title,
   description,
+  compact = false,
 }: {
   title: string;
   description?: string;
+  compact?: boolean;
 }) {
   return (
-    <header className="mb-6">
+    <header className={compact ? undefined : "mb-6"}>
       <h1 className="text-2xl font-semibold tracking-tight sm:text-[2rem]">
         {title}
       </h1>
       {description && (
-        <p className="mt-2 text-sm leading-relaxed text-muted">{description}</p>
+        <p
+          className={
+            compact
+              ? "text-sm text-muted"
+              : "mt-2 text-sm leading-relaxed text-muted"
+          }
+        >
+          {description}
+        </p>
       )}
     </header>
   );

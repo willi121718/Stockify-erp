@@ -267,76 +267,90 @@ export default function App() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-lg px-5 py-12">
-      <PageHeader
-        title="Stockify ERP"
-        description="Aplikasi manajemen distributor barang."
-      />
-      {notice && (
-        <p role="status" className="mb-4 text-sm text-link">
-          {notice}
-        </p>
-      )}
-      {error && (
-        <div className="mb-4 space-y-3">
-          <p role="alert" className="text-sm text-danger">
-            {error}
-          </p>
-          {session === undefined && (
-            <Button type="button" onClick={() => void restore()}>
-              Coba lagi
-            </Button>
-          )}
+    <main className="login-background grid min-h-dvh place-items-center px-5 py-10">
+      <div className="w-full max-w-md">
+        <div className="mb-7 flex items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary text-xl font-bold text-primary-foreground shadow-sm"
+          >
+            S
+          </span>
+          <PageHeader
+            title="Stockify ERP"
+            description="Operasional distribusi barang"
+            compact
+          />
         </div>
-      )}
-      {session === undefined ? (
-        !error && (
-          <p role="status" className="text-sm text-muted">
-            Memeriksa sesi…
+        {notice && (
+          <p role="status" className="mb-4 text-sm text-link">
+            {notice}
           </p>
-        )
-      ) : user ? (
-        <Routes>
-          <Route
-            path="/ganti-password"
-            element={
-              <>
-                {password}
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="mt-4"
-                  disabled={busy}
-                  onClick={() => void logout()}
-                >
-                  Keluar
-                </Button>
-              </>
-            }
-          />
-          <Route path="*" element={<Navigate to="/ganti-password" replace />} />
-        </Routes>
-      ) : (
-        <Routes>
-          <Route
-            path="/login"
-            element={
-              <LoginForm
-                onLogin={(identity) => {
-                  setNotice("");
-                  if (identity.mustChangePassword)
-                    setSession({ user: identity });
-                  else {
-                    setSession(undefined);
-                    void restore();
-                  }
-                }}
-              />
-            }
-          />
-          <Route path="*" element={<Navigate to="/login" replace />} />
-        </Routes>
-      )}
+        )}
+        {error && (
+          <div className="mb-4 space-y-3">
+            <p role="alert" className="text-sm text-danger">
+              {error}
+            </p>
+            {session === undefined && (
+              <Button type="button" onClick={() => void restore()}>
+                Coba lagi
+              </Button>
+            )}
+          </div>
+        )}
+        {session === undefined ? (
+          !error && (
+            <p role="status" className="text-sm text-muted">
+              Memeriksa sesi…
+            </p>
+          )
+        ) : user ? (
+          <Routes>
+            <Route
+              path="/ganti-password"
+              element={
+                <>
+                  {password}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-4"
+                    disabled={busy}
+                    onClick={() => void logout()}
+                  >
+                    Keluar
+                  </Button>
+                </>
+              }
+            />
+            <Route
+              path="*"
+              element={<Navigate to="/ganti-password" replace />}
+            />
+          </Routes>
+        ) : (
+          <Routes>
+            <Route
+              path="/login"
+              element={
+                <LoginForm
+                  onLogin={(identity) => {
+                    setNotice("");
+                    if (identity.mustChangePassword)
+                      setSession({ user: identity });
+                    else {
+                      setSession(undefined);
+                      void restore();
+                    }
+                  }}
+                />
+              }
+            />
+            <Route path="*" element={<Navigate to="/login" replace />} />
+          </Routes>
+        )}
+      </div>
     </main>
   );
 }

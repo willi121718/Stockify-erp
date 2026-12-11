@@ -20,6 +20,7 @@ import {
   type Movement,
 } from "@/features/reports/model";
 import { PageHeader } from "@/features/shell/States";
+import { StatusTag } from "@/features/shell/StatusTag";
 
 type Bucket = { date: string; value: string };
 type Data = {
@@ -43,18 +44,29 @@ type Data = {
       granularity: "day" | "month";
       purchase?: Bucket[];
       sales?: Bucket[];
+      purchaseOrders?: Bucket[];
+      salesOrders?: Bucket[];
     };
   };
 };
 
-type Metric = [label: string, value: string | number];
+type Metric = [
+  label: string,
+  value: string | number,
+  emphasis?: "warning" | "primary",
+];
 function Metrics({ items }: { items: Metric[] }) {
   return (
-    <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      {items.map(([label, value]) => (
-        <div key={label} className="rounded-lg border border-line bg-panel p-4">
-          <dt className="text-sm text-muted">{label}</dt>
-          <dd className="mt-2 break-words text-xl font-semibold tabular-nums">
+    <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {items.map(([label, value, emphasis]) => (
+        <div
+          key={label}
+          className={`rounded-xl border border-line px-4 py-4 shadow-sm ${emphasis === "warning" ? "bg-warning-panel" : emphasis === "primary" ? "bg-accent" : "bg-panel"}`}
+        >
+          <dt className="text-sm font-medium text-muted">{label}</dt>
+          <dd
+            className={`mt-2 break-words text-2xl font-semibold tracking-tight tabular-nums ${emphasis === "warning" ? "text-warning" : "text-ink"}`}
+          >
             {typeof value === "number" ? value.toLocaleString("id-ID") : value}
           </dd>
         </div>
@@ -67,10 +79,12 @@ function Trend({
   title,
   granularity,
   series,
+  empty = "Nilai terposting dalam periode ini adalah Rp 0,00.",
 }: {
   title: string;
   granularity: "day" | "month";
   series: Bucket[];
+  empty?: string;
 }) {
   const [selected, setSelected] = useState<Bucket>();
   const peak = series.reduce<Bucket | undefined>(
@@ -83,7 +97,7 @@ function Trend({
   const maximum = Number(peak?.value ?? "0");
   return (
     <section
-      className="min-w-0 rounded-lg border border-line p-4"
+      className="min-w-0 rounded-xl border border-line bg-background p-4"
       aria-label={title}
     >
       <h3 className="font-semibold">{title}</h3>
@@ -91,12 +105,13 @@ function Trend({
         {granularity === "day" ? "Harian" : "Bulanan"} · IDR
       </p>
       {maximum === 0 ? (
-        <p className="mt-4 text-sm text-muted">
-          Nilai terposting dalam periode ini adalah Rp 0,00.
-        </p>
+        <p className="mt-4 text-sm text-muted">{empty}</p>
       ) : (
         <>
-          <p className="mt-3 min-h-5 text-xs text-muted" aria-live="polite">
+          <p
+            className="mt-3 rounded-md border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-ink tabular-nums"
+            aria-live="polite"
+          >
             {selected
               ? selected.date + " · " + formatIdr(selected.value)
               : "Pilih batang untuk melihat nilai persis."}
@@ -110,8 +125,8 @@ function Trend({
             <div
               className="grid items-end gap-1"
               style={{
-                gridTemplateColumns: `repeat(${series.length}, minmax(1.8rem, 1fr))`,
-                minWidth: `${series.length * 1.8}rem`,
+                gridTemplateColumns: `repeat(${series.length}, minmax(1.15rem, 1fr))`,
+                minWidth: `${series.length * 1.15}rem`,
               }}
             >
               {series.map((point, index) => {
@@ -128,6 +143,7 @@ function Trend({
                     title={point.date + " · " + formatIdr(point.value)}
                     onClick={() => setSelected(point)}
                     onFocus={() => setSelected(point)}
+                    onPointerEnter={() => setSelected(point)}
                     className="group flex min-w-0 flex-col rounded-sm text-xs text-muted focus-visible:outline-2 focus-visible:outline-link"
                   >
                     <span
@@ -135,7 +151,7 @@ function Trend({
                       aria-hidden="true"
                     >
                       <span
-                        className="mx-auto block w-full max-w-18 rounded-t-sm bg-link group-hover:opacity-70"
+                        className="mx-auto block w-full max-w-18 rounded-t-sm bg-primary group-aria-pressed:bg-link group-hover:opacity-75"
                         style={{
                           height: `${(Number(point.value) / maximum) * 100}%`,
                         }}
@@ -165,15 +181,19 @@ function Finance({ summary }: { summary: NonNullable<Data["financial"]> }) {
   const items: Metric[] = [];
   if (purchase)
     items.push(
-      ["Diterima dari pembelian", formatIdr(purchase.receivedValue)],
+      ["Diterima dari pembelian", formatIdr(purchase.receivedValue), "primary"],
       ["Pesanan pembelian terkonfirmasi", formatIdr(purchase.orderValue)],
-      ["Sisa komitmen pembelian", formatIdr(purchase.outstandingValue)],
+      [
+        "Sisa komitmen pembelian",
+        formatIdr(purchase.outstandingValue),
+        "warning",
+      ],
     );
   if (sales)
     items.push(
-      ["Dikeluarkan untuk penjualan", formatIdr(sales.issuedValue)],
+      ["Dikeluarkan untuk penjualan", formatIdr(sales.issuedValue), "primary"],
       ["Pesanan penjualan terkonfirmasi", formatIdr(sales.orderValue)],
-      ["Sisa komitmen penjualan", formatIdr(sales.outstandingValue)],
+      ["Sisa komitmen penjualan", formatIdr(sales.outstandingValue), "warning"],
     );
   return (
     <section className={panelClass} aria-label="Aktivitas transaksi">
@@ -206,6 +226,42 @@ function Finance({ summary }: { summary: NonNullable<Data["financial"]> }) {
           />
         )}
       </div>
+      {(trend.purchaseOrders || trend.salesOrders) && (
+        <div className="mt-5 border-t border-line pt-5">
+          <h3 className="font-semibold">Tren berdasarkan tanggal pesanan</h3>
+          <p className="mb-3 mt-1 text-sm text-muted">
+            Nilai pesanan terkonfirmasi dikelompokkan menurut tanggal pesanan.
+          </p>
+          <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+            {trend.purchaseOrders && (
+              <Trend
+                key={
+                  "purchase-order" +
+                  summary.period.startDate +
+                  summary.period.endDate
+                }
+                title="Tren pesanan pembelian"
+                granularity={trend.granularity}
+                series={trend.purchaseOrders}
+                empty="Tidak ada pesanan pembelian terkonfirmasi pada periode ini."
+              />
+            )}
+            {trend.salesOrders && (
+              <Trend
+                key={
+                  "sales-order" +
+                  summary.period.startDate +
+                  summary.period.endDate
+                }
+                title="Tren pesanan penjualan"
+                granularity={trend.granularity}
+                series={trend.salesOrders}
+                empty="Tidak ada pesanan penjualan terkonfirmasi pada periode ini."
+              />
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -279,7 +335,11 @@ export function Dashboard({
   const summary: Metric[] = data
     ? [
         ["Produk aktif", data.activeProducts],
-        ["Produk stok rendah", data.lowStock.total],
+        [
+          "Produk stok rendah",
+          data.lowStock.total,
+          data.lowStock.total ? "warning" : undefined,
+        ],
       ]
     : [];
   if (data?.activeWarehouses !== undefined)
@@ -299,7 +359,10 @@ export function Dashboard({
       <div className="grid min-w-0 grid-cols-1 gap-5">
         <p className="break-words text-sm text-muted">Halo, {user.name}</p>
         {canReadFinance(user.role) && (
-          <form onSubmit={apply} className="flex flex-wrap items-end gap-3">
+          <form
+            onSubmit={apply}
+            className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-panel p-4"
+          >
             <label className="grid gap-1.5 text-sm font-medium">
               Periode dari
               <input name="startDate" type="date" className={fieldClass} />
@@ -378,11 +441,16 @@ export function Dashboard({
                       >
                         {row.number}
                       </Link>
-                      <p className="mt-1 text-muted">
-                        {row.party.name} · {row.warehouse.name} ·{" "}
-                        {statusLabel(row.dataset, row.status)} ·{" "}
-                        {time(row.createdAt, data.timezone)}
-                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
+                        <span>
+                          {row.party.name} · {row.warehouse.name}
+                        </span>
+                        <StatusTag
+                          status={row.status}
+                          label={statusLabel(row.dataset, row.status)}
+                        />
+                        <span>{time(row.createdAt, data.timezone)}</span>
+                      </div>
                     </li>
                   ))}
                 </ul>

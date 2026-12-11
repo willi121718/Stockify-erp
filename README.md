@@ -1,23 +1,56 @@
 # Stockify ERP
 
-Stockify ERP adalah aplikasi ERP fullstack daring untuk portofolio dan pembelajaran. Aplikasi ini memodelkan operasi distributor barang skala kecil hingga menengah dalam satu organisasi, dengan banyak pengguna, antarmuka berbahasa Indonesia, transaksi dalam Rupiah (IDR), dan penyimpanan relasional.
+Stockify ERP is an Indonesian-language ERP for a fictional office-supplies distributor. It brings purchasing, sales, and warehouse activity into one system so staff can see how much stock is available, what remains on order, and which document changed a balance. It runs as a personal, noncommercial portfolio project with one organization, amounts in Indonesian rupiah (IDR), and the Asia/Jakarta business timezone.
 
-MVP mencakup autentikasi dan RBAC, dashboard, data master produk dan mitra, pergudangan, pembelian, penjualan, ringkasan keuangan operasional, laporan dan ekspor CSV, audit, serta pengaturan dasar.
+The live deployment shows the sign-in page. The screenshots below show authenticated workflows. A walkthrough or a supervised demo can be arranged with the owner. Public registration is disabled. [Live deployment](https://stockify-erp-three.vercel.app)
 
-| Bagian | Teknologi |
+## What the application does
+
+| Area | Workflow |
 | --- | --- |
-| Frontend (`apps/web`) | React, Vite, TypeScript, Tailwind CSS, shadcn/ui |
-| Backend (`apps/api`) | Node.js, Express.js, TypeScript, Prisma |
-| Database | Supabase PostgreSQL |
-| Struktur dan pengelolaan | Modular Monolith, npm workspaces, Git |
+| Master data | Maintain products, categories, units, suppliers, customers, and warehouses |
+| Inventory | Post opening balances, physical counts, and warehouse transfers. Trace each balance change to its source document |
+| Purchasing | Confirm an order, receive part or all of it, and track outstanding quantities and values |
+| Sales | Confirm an order, issue part or all of it, and validate available stock before posting |
+| Reporting | Review stock, low-stock alerts, order and fulfillment activity, financial summaries, and CSV exports |
+| Administration | Manage users, roles, sessions, audit records, and organization settings |
 
-## Status
+## Architecture and data
 
-Project Manager telah menerima WP-A01 sampai WP-F02 dan menutup Tahap A sampai F. Stockify ERP v1 RC1 tersedia pada Vercel Hobby dengan database Supabase portofolio terpisah. Bukti verifikasi WP-G01 dan batas penggunaan dicatat di panduan deployment. [Stockify ERP](https://stockify-erp-three.vercel.app)
+React, Vite, and TypeScript power the web client. Tailwind CSS and shadcn/ui provide UI primitives. The browser talks to an Express API that uses Prisma and PostgreSQL on Supabase. The app is an npm-workspace modular monolith. Vercel serves the frontend and routes same-origin `/api` requests to Express in a serverless function. The runtime uses its own least-privilege PostgreSQL role.
 
-## Pengembangan lokal
+```mermaid
+flowchart LR
+  A[React web app] -->|HTTPS /api| B[Express API]
+  B --> C[Authentication and role checks]
+  C --> D[Purchasing, sales, inventory and reporting]
+  D -->|Prisma| E[(Supabase PostgreSQL)]
+```
 
-Gunakan Node.js 24 dan npm 11. Jalankan perintah dari root repositori di PowerShell. `npm.cmd` menjalankan npm tanpa bergantung pada izin eksekusi skrip PowerShell.
+The organization owns users, partners, and warehouse data. Each product references a category and unit. Stock balances are keyed by product and warehouse. Each movement records the quantity before and after posting, the posting sequence, and the source document. Purchase and sales lines retain their historical prices. Receipt and issue lines reference their parent order lines.
+
+Posting a receipt increases stock, posting an issue decreases it, and transferring stock writes both warehouse movements in one transaction. A physical count uses the expected quantity and posting sequence to catch conflicts. Confirmed and posted histories are protected. Reports read committed documents and movements. Financial totals distinguish confirmed order value, posted fulfillment value, and current outstanding commitments. The dashboard shows order-date trends alongside posting-date trends. The summary represents operational commitments and fulfillment values. [Architecture](docs/ARCHITECTURE.md) · [Inventory engine](docs/INVENTORY_ENGINE.md) · [Financial summary](docs/FINANCIAL_SUMMARY.md)
+
+The API uses server-side role checks, Argon2id password hashing, revocable sessions in Secure and HttpOnly cookies, origin checks for state changes, and an edge login rate limit in production. The database uses verified TLS, separate administration and runtime roles, and RLS on application tables. A Manager can change their own password and view administrative audit information, so supervised access and published screenshots are the public demo policy. [Authentication](docs/AUTHENTICATION.md) · [Security](docs/SECURITY.md) · [Deployment](docs/DEPLOYMENT.md)
+
+## Portfolio walkthrough
+
+1. Sign in and open the Dashboard. Compare confirmed orders, posted fulfillment, outstanding commitments, and low-stock products.
+2. Open **Produk** to review the fictional catalog, then open **Saldo stok** to see quantities per warehouse.
+3. In **Pembelian** or **Penjualan**, compare confirmed, partially fulfilled, and completed orders. Open a fulfillment document to trace its movement.
+4. Open **Ringkasan Keuangan** and use the same date range as the Dashboard to compare amounts.
+
+The persistent `G02V1-` dataset contains 24 products, 3 warehouses, 9 purchase orders, 15 sales orders, 6 receipts, 10 issues, 4 transfers, 3 stock adjustments, and 6 opening-stock documents. Order dates span November and December 2026. Confirmations, audit events, and posting timestamps keep their actual times. Independent production reconciliation on 11 December 2026 matched 72 balances, 99 ledger movements, and both financial views.
+
+## Screenshots
+
+The application UI is in Indonesian. Authenticated views use the synthetic portfolio dataset.
+
+![Stockify ERP sign-in screen](docs/portfolio/login.png)
+
+## Development and verification
+
+Use Node.js 24 and npm 11. From the repository root, install dependencies and start the development workspaces.
 
 ```powershell
 npm.cmd ci
@@ -26,50 +59,17 @@ if (-not (Test-Path apps/api/.env)) { Copy-Item apps/api/.env.example apps/api/.
 npm.cmd run dev
 ```
 
-Salin template jika file `.env` workspace belum tersedia. Kedua layanan juga memiliki nilai default untuk pengembangan lokal.
-
-| Konfigurasi | Default | Kegunaan |
-| --- | --- | --- |
-| `apps/web/.env` · `VITE_API_URL` | `http://localhost:3001` | Base URL publik API yang digunakan browser |
-| `apps/api/.env` · `PORT` | `3001` | Port Express |
-| `apps/api/.env` · `WEB_ORIGIN` | `http://localhost:5173` | Satu origin browser yang diizinkan oleh CORS |
-
-Buka frontend di `http://localhost:5173`. Jika port API berubah, sesuaikan `PORT` dan `VITE_API_URL`. Untuk mengganti port Vite, jalankan `npm.cmd run dev -w @stockify/web -- --port 5174` dan `npm.cmd run dev -w @stockify/api` di terminal terpisah, lalu sesuaikan `WEB_ORIGIN` menjadi `http://localhost:5174` sebelum menyalakan API.
-
-`GET http://localhost:3001/api/health` mengembalikan HTTP 200 dengan `{"status":"ok","service":"stockify-api"}` saat proses API berjalan. Halaman awal memeriksa endpoint ini langsung dari browser. Frontend dan liveness tetap berjalan tanpa database. `GET http://localhost:3001/api/ready` mengembalikan HTTP 200 saat organisasi dan tabel audit dapat diakses. Endpoint mengembalikan HTTP 503 saat akses database belum siap.
+The default web origin is `http://localhost:5173`. The API uses port `3001`. Set `WEB_ORIGIN` and `VITE_API_URL` consistently if those values change. The liveness endpoint is `/api/health` and the database readiness endpoint is `/api/ready`. Production uses same-origin requests with an empty `VITE_API_URL`. Configure the development database and bootstrap its first admin separately. [Database guide](docs/DATABASE.md) · [Authentication bootstrap](docs/AUTHENTICATION.md#privilege-database-dan-bootstrap)
 
 ```powershell
 npm.cmd run typecheck
 npm.cmd run lint
-npm.cmd test
+npm.cmd test -- -- --maxWorkers=1 --testTimeout=15000
 npm.cmd run build
 ```
 
-Build menghasilkan `apps/web/dist` dan `apps/api/dist`. Setelah build, jalankan API terkompilasi dengan `npm.cmd run start -w @stockify/api`. Frontend menggunakan `VITE_API_URL` yang tersedia saat build. Production memakai route same-origin `/api` jika variabel kosong. Lihat runbook untuk environment production dan prosedur pemulihan.
+GitHub Actions installs dependencies, generates the Prisma Client, typechecks, lints, runs the automated tests with one worker, and builds both workspaces. The checks use no database credentials. Vercel builds deployments from the private GitHub repository. Integration evidence covers actual purchase and sales posting, balance changes, and report reconciliation. [CI workflow](.github/workflows/ci.yml) · [Release runbook](docs/RELEASE_RUNBOOK.md) · [Portfolio seed and evidence](docs/PORTFOLIO.md)
 
-## Database development
+## Limitations
 
-Prisma Client digenerate saat instalasi. Jika diperlukan, jalankan `npm.cmd run db:generate -w @stockify/api`. Lihat panduan database untuk konfigurasi Supabase, migrasi, seed, dan pemeriksaan akses. Sebelum login pertama, buat admin melalui bootstrap lokal yang dijelaskan di panduan autentikasi.
-
-## Dokumentasi
-
-- [Ruang lingkup produk dan matriks akses](docs/PRODUCT_SCOPE.md)
-- [Master data, izin, dan kontrak API](docs/MASTER_DATA.md)
-- [Gudang, inventory engine, dan rekonsiliasi](docs/INVENTORY_ENGINE.md)
-- [Stok awal, penyesuaian, transfer, dan riwayat stok](docs/INVENTORY_OPERATIONS.md)
-- [Pesanan pembelian dan penerimaan barang](docs/PURCHASING.md)
-- [Pesanan penjualan dan pengeluaran barang](docs/SALES.md)
-- [Integrasi transaksi dan sumber data pelaporan](docs/TRANSACTION_INTEGRATION.md)
-- [Ringkasan keuangan operasional](docs/FINANCIAL_SUMMARY.md)
-- [Dashboard, laporan operasional, dan ekspor CSV](docs/DASHBOARD_REPORTS.md)
-- [Keamanan kandidat deployment portofolio](docs/SECURITY.md)
-- [Runbook rilis dan rollback RC1](docs/RELEASE_RUNBOOK.md)
-- [Deployment Vercel dan alternatif Render](docs/DEPLOYMENT.md)
-- [Application shell dan navigasi](docs/APPLICATION_SHELL.md)
-- [Autentikasi, bootstrap admin, dan RBAC](docs/AUTHENTICATION.md)
-- [Database development dan batas akses](docs/DATABASE.md)
-- [Arsitektur dan model data konseptual](docs/ARCHITECTURE.md)
-- [Aturan bisnis dan alur transaksi](docs/BUSINESS_RULES.md)
-- [Roadmap dan kriteria penerimaan](docs/ROADMAP.md)
-- [Standar pengembangan](docs/DEVELOPMENT_STANDARDS.md)
-- [Instruksi coding agent](AGENTS.md)
+This is a personal, noncommercial portfolio deployment on free tiers. It supports one organization and IDR. Financial views cover operational orders and fulfillment. Accounting ledgers, invoicing, tax calculation, and payment settlement are outside the MVP. The WP-G01 backup archive was verified, and **G01-08 isolated database restore remains PARTIAL**. The Project Manager accepted this limitation for the portfolio. [Product scope](docs/PRODUCT_SCOPE.md) · [Deployment evidence](docs/DEPLOYMENT.md)
