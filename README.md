@@ -1,8 +1,10 @@
-# Stockify ERP
+# Stockify ERP v1
 
 Stockify ERP is an Indonesian-language ERP for a fictional office-supplies distributor. It brings purchasing, sales, and warehouse activity into one system so staff can see how much stock is available, what remains on order, and which document changed a balance. It runs as a personal, noncommercial portfolio project with one organization, amounts in Indonesian rupiah (IDR), and the Asia/Jakarta business timezone.
 
-The live deployment shows the sign-in page. The screenshots below show authenticated workflows. A walkthrough or a supervised demo can be arranged with the owner. Public registration is disabled. [Live deployment](https://stockify-erp-three.vercel.app)
+The live deployment shows the sign-in page. The screenshots below show authenticated workflows. A walkthrough or a supervised demo can be arranged with the owner. Public registration is disabled and administrator credentials stay private. [Live deployment](https://stockify-erp-three.vercel.app) · [Private repository](https://github.com/willi121718/Stockify-erp)
+
+The release checkpoint is identified by `v1.0.0-portfolio`. The Project Manager has accepted 17 of 18 work packages (94.4%). WP-G03 and project closure await final acceptance. [Release notes and work package status](docs/RELEASE_V1.md)
 
 ## What the application does
 
@@ -78,8 +80,12 @@ npm.cmd test -- -- --maxWorkers=1 --testTimeout=15000
 npm.cmd run build
 ```
 
-GitHub Actions installs dependencies, generates the Prisma Client, typechecks, lints, runs the automated tests with one worker, and builds both workspaces. The checks use no database credentials. Vercel builds deployments from the private GitHub repository. Integration evidence covers actual purchase and sales posting, balance changes, and report reconciliation. [CI workflow](.github/workflows/ci.yml) · [Release runbook](docs/RELEASE_RUNBOOK.md) · [Portfolio seed and evidence](docs/PORTFOLIO.md)
+GitHub Actions installs dependencies from the lockfile, generates the Prisma Client, typechecks, lints, runs the automated tests with one worker, and builds both workspaces. The checks use no database credentials. The accepted RC1 evidence records 89 unique tests and cloud integration for purchasing, sales, stock, and reporting. The accepted portfolio deployment adds authenticated browser verification on desktop and mobile. [CI workflow](.github/workflows/ci.yml) · [RC1 verification](docs/RELEASE_RUNBOOK.md#bukti-verifikasi-rc1) · [Portfolio verification](docs/PORTFOLIO.md#authenticated-production-walkthrough)
+
+Vercel builds from the private repository's `master` branch. For operations, check `/api/health` and `/api/ready`, record the deployed commit, and use the deployment guide for rollback and backup procedures. [Deployment guide](docs/DEPLOYMENT.md)
 
 ## Limitations
 
-This is a personal, noncommercial portfolio deployment on free tiers. It supports one organization and IDR. Financial views cover operational orders and fulfillment. Accounting ledgers, invoicing, tax calculation, and payment settlement are outside the MVP. The WP-G01 backup archive was verified, and **G01-08 isolated database restore remains PARTIAL**. The Project Manager accepted this limitation for the portfolio. [Product scope](docs/PRODUCT_SCOPE.md) · [Deployment evidence](docs/DEPLOYMENT.md)
+This is a personal, noncommercial portfolio deployment. Commercial production readiness remains unapproved. Vercel Hobby and Supabase Free have resource limits. Application rate limit counters are per instance and reset on cold starts. The WAF login rate limit is per IP.
+
+The app supports one organization and IDR. Financial views cover operational orders and fulfillment. Accounting ledgers, invoicing, tax calculation, and payment settlement are outside the MVP. The WP-G01 backup archive was verified, and **G01-08 isolated database restore remains PARTIAL**. The Project Manager accepted this limitation for the portfolio. [Product scope](docs/PRODUCT_SCOPE.md) · [Release limitations](docs/RELEASE_V1.md#limitations-and-deferred-work)

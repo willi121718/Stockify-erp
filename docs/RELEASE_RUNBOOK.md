@@ -52,7 +52,7 @@ Baseline yang diterima sebelum persiapan RC1 adalah `13fd6a366011ae45d254a9b4ef3
 1. Sebelum migrasi production, operator database menyiapkan backup dengan akses terbatas dan mencatat waktu, cakupan data, serta prosedur pemulihan. Uji restore pada lingkungan terisolasi sebelum mengandalkannya. Silangkan hasil dengan skema dan data yang diharapkan. Simpan backup di storage privat yang disetujui.
 2. Jika kandidat gagal sesudah rollout, hentikan promosi trafik, catat kegagalan, dan cek kompatibilitas build sebelumnya terhadap skema saat ini. Pakai artefak sebelumnya atau checkout commit tersebut di direktori bersih, jalankan `npm ci`, lalu build ulang. Pulihkan konfigurasi aplikasi melalui secret store. Verifikasi readiness dan smoke sebelum membuka trafik lagi.
 3. Rollback aplikasi mempertahankan database selama kompatibilitas terbukti. Bila data atau skema perlu dipulihkan, operator database dan owner menyetujui titik pemulihan serta dampak terhadap perubahan setelah backup. Lakukan pemulihan terkontrol pada target terverifikasi. Hindari reset, db push, dan perubahan sejarah migrasi sebagai prosedur rollback.
-4. WP-G01 memvalidasi pilihan backup provider, restore, switching trafik, dan akses pemulihan. Bukti lokal WP-F02 mencakup build dan lifecycle kandidat.
+4. Gunakan bukti WP-G01 untuk verifikasi deployment dan arsip backup. Uji isolated database restore pada target yang disetujui sebelum mengandalkan prosedur pemulihan. Bukti lokal WP-F02 mencakup build dan lifecycle kandidat.
 
 ## Identitas kandidat dan CI
 
@@ -69,7 +69,7 @@ CI memeriksa push dan pull request ke `master` dengan izin baca, instalasi lockf
 | Migrasi dan cleanup | Prisma melaporkan skema mutakhir. Delapan checksum cocok hingga `20261210000700_security_audit`. Koneksi admin dan runtime terpisah dengan TLS `verify-full`. Seluruh fixture dibersihkan dan fingerprint 24 tabel identik sebelum dan sesudah pengujian. Proses uji, profil Chrome, kunci, dan CA HTTPS loopback dibersihkan. |
 | Backup Git dan CI | SHA `3302851f66f033f8cc9bcd17fd9f0bd99589e58d` terverifikasi pada `master` lokal dan remote privat. CI lulus pada SHA itu. [GitHub Actions RC1](https://github.com/willi121718/Stockify-erp/actions/runs/48604090314) |
 
-Pemeriksaan HTTPS loopback mencakup perilaku aplikasi dan browser. Validasi domain deployment, konfigurasi proxy dan header hosting, serta pengujian pemulihan backup dilakukan pada WP-G01 setelah persetujuan Project Manager.
+Pemeriksaan HTTPS loopback mencakup perilaku aplikasi dan browser. WP-G01 memeriksa domain deployment, konfigurasi hosting, dan integritas arsip backup. Isolated database restore belum diuji dan tetap PARTIAL pada G01-08. [Bukti deployment](DEPLOYMENT.md) · [Rilis v1](RELEASE_V1.md)
 
 ## Jurnal Belajar Bagian 3
 

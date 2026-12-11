@@ -1,6 +1,6 @@
 # Roadmap Stockify ERP
 
-Roadmap berisi **18 work package** di tujuh tahap. Project Manager telah menerima WP-A01 sampai WP-C03, menutup Tahap A sampai C, dan membuka Tahap D. WP-D02 menunggu penerimaan WP-D01.
+Roadmap berisi **18 work package** di tujuh tahap. Project Manager telah menerima 17 work package (94,4%) sampai WP-G02. WP-G01 diterima dengan keterbatasan G01-08 yang tetap PARTIAL karena isolated database restore belum diuji. WP-G03 dan penutupan proyek menunggu penerimaan akhir PM. [Status seluruh work package](RELEASE_V1.md#work-package-status)
 
 ## Stage A — Product Planning & Architecture
 
@@ -172,6 +172,6 @@ Roadmap berisi **18 work package** di tujuh tahap. Project Manager telah menerim
 - **Deliverable** — Versi rilis, catatan rilis, dan bukti pemeriksaan akhir.
 - **Dependensi** — WP-G01, WP-G02.
 - **Definition of Done** — Versi dan catatan cocok dengan deployment yang diperiksa. Project Manager memperoleh bukti penerimaan rilis.
-- **Verifikasi** — Cocokkan versi dan commit deployment, ulangi smoke test rilis, dan dokumentasikan hasil aktual.
+- **Verifikasi** — Cocokkan commit, CI, deployment, dan tag. Periksa HTTPS, health, dan readiness. Gunakan bukti smoke test sebelumnya ketika source runtime identik.
 
 [Definition of Done umum](DEVELOPMENT_STANDARDS.md#definition-of-done-umum) berlaku di semua tahap.
