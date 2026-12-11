@@ -13,7 +13,7 @@ MVP mencakup autentikasi dan RBAC, dashboard, data master produk dan mitra, perg
 
 ## Status
 
-Project Manager telah menerima WP-A01 sampai WP-F02 dan menutup Tahap A sampai F. WP-G01 menyiapkan deployment portofolio Stockify ERP v1 RC1 pada Vercel Hobby dan database Supabase portofolio terpisah.
+Project Manager telah menerima WP-A01 sampai WP-F02 dan menutup Tahap A sampai F. Stockify ERP v1 RC1 tersedia pada Vercel Hobby dengan database Supabase portofolio terpisah. Bukti verifikasi WP-G01 dan batas penggunaan dicatat di panduan deployment. [Stockify ERP](https://stockify-erp-three.vercel.app)
 
 ## Pengembangan lokal
 
