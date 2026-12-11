@@ -35,7 +35,7 @@ The API uses server-side role checks, Argon2id password hashing, revocable sessi
 
 ## Portfolio walkthrough
 
-1. Sign in and open the Dashboard. Compare confirmed orders, posted fulfillment, outstanding commitments, and low-stock products.
+1. Sign in and open the Dashboard. Set the period to 13 November through 11 December 2026 to see the seeded order and fulfillment activity. Compare confirmed orders, posted fulfillment, outstanding commitments, and low-stock products.
 2. Open **Produk** to review the fictional catalog, then open **Saldo stok** to see quantities per warehouse.
 3. In **Pembelian** or **Penjualan**, compare confirmed, partially fulfilled, and completed orders. Open a fulfillment document to trace its movement.
 4. Open **Ringkasan Keuangan** and use the same date range as the Dashboard to compare amounts.
@@ -44,9 +44,19 @@ The persistent `G02V1-` dataset contains 24 products, 3 warehouses, 9 purchase o
 
 ## Screenshots
 
-The application UI is in Indonesian. Authenticated views use the synthetic portfolio dataset.
+The application UI is in Indonesian. The authenticated screenshots were captured on the live deployment with the synthetic portfolio dataset.
 
-![Stockify ERP sign-in screen](docs/portfolio/login.png)
+![Stockify ERP dashboard in light mode with stock indicators and transaction totals](docs/portfolio/dashboard-light.png)
+
+| View | Screenshot |
+| --- | --- |
+| Sign-in | [Stockify ERP login](docs/portfolio/login.png) |
+| Dashboard | [Light mode](docs/portfolio/dashboard-light.png) · [Dark mode](docs/portfolio/dashboard-dark.png) |
+| Product management | [Synthetic product catalog](docs/portfolio/products.png) |
+| Inventory report | [Warehouse stock balances](docs/portfolio/inventory-report.png) |
+| Purchasing | [Orders at different fulfillment stages](docs/portfolio/purchasing.png) |
+| Financial reporting | [Financial Summary for the demo period](docs/portfolio/financial-summary.png) |
+| Mobile | [Responsive dashboard](docs/portfolio/mobile.png) |
 
 ## Development and verification
 

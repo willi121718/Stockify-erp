@@ -29,3 +29,17 @@ All master data and business transactions go through the production Express API.
 | Sales finance | IDR 3,987,285.00 confirmed, IDR 1,877,898.50 issued, IDR 2,109,386.50 outstanding |
 
 The reconciled period is 13 November through 11 December 2026 in Asia/Jakarta. The order-date series uses actual order calendar dates. Fulfillment remains in the posting period in which the API processed it. No business or audit timestamps are altered.
+
+## Authenticated production walkthrough
+
+On 11 December 2026, the owner signed in directly on the live deployment in an isolated Chrome Incognito window. The review exercised navigation and report filters against the existing dataset. The browser handled the credentials and session. The temporary window was closed after verification. [Live deployment](https://stockify-erp-three.vercel.app)
+
+| Check | Observed result |
+| --- | --- |
+| Desktop and theme | Dashboard rendered at 1440 × 1080 in light and dark mode. Its posting chart displayed the receipt total for 11 December. |
+| Product and inventory | The catalog and warehouse stock report displayed synthetic `G02V1-` records. |
+| Purchasing and sales | The respective lists displayed 9 synthetic purchase orders and 15 synthetic sales orders. An order detail opened in each module. |
+| Financial reporting | The Dashboard and Financial Summary both displayed the accepted receipt, issue, and outstanding totals for 13 November through 11 December 2026. |
+| Mobile | At 390 × 844, the navigation drawer opened, navigated to Products, closed after selection, and returned to Dashboard. |
+
+The seven authenticated captures were reviewed before publication. The owner greeting and account control were hidden in the browser for capture. Product, inventory, purchasing, and reporting values come from the live application. [Screenshot gallery](../README.md#screenshots)
