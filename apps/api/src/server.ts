@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { accessSync, constants } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createApp } from "./app.js";
-import { createDatabase } from "./db/client.js";
+import { createDatabase, createDatabaseCheck } from "./db/client.js";
 import { readServerConfig } from "./config.js";
 
 function startServer() {
@@ -31,18 +31,7 @@ function startServer() {
     }
   }
   const database = databaseUrl ? createDatabase(databaseUrl) : undefined;
-  const checkDatabase = database
-    ? async () => {
-        const [row] = await database.$queryRaw<
-          { organization: number | null }[]
-        >`
-          SELECT (SELECT id FROM stockify.organization WHERE id = 1) AS organization,
-                 EXISTS (SELECT 1 FROM stockify.security_audit LIMIT 1) AS has_audit
-        `;
-        if (row?.organization !== 1)
-          throw new Error("Organisasi tidak tersedia.");
-      }
-    : undefined;
+  const checkDatabase = database ? createDatabaseCheck(database) : undefined;
   const server = createServer(
     { maxHeaderSize: 8192, headersTimeout: 10_000, requestTimeout: 15_000 },
     createApp(

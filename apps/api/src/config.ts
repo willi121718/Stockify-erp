@@ -1,17 +1,7 @@
 import { isIP } from "node:net";
 import { readDatabaseUrl } from "./db/env.js";
 
-export function readServerConfig(env: NodeJS.ProcessEnv = process.env) {
-  const production = env.NODE_ENV === "production";
-  const portText = env.PORT ?? "3001";
-  const port = Number(portText);
-  if (!/^\d+$/.test(portText) || port < 1 || port > 65535)
-    throw new Error("PORT harus berupa bilangan bulat antara 1 dan 65535.");
-
-  const host = env.HOST ?? (production ? "127.0.0.1" : "localhost");
-  if (!isIP(host) && host !== "localhost")
-    throw new Error("HOST harus berupa satu alamat IP atau localhost.");
-
+export function readWebOrigin(env: NodeJS.ProcessEnv, production: boolean) {
   const webOrigin =
     env.WEB_ORIGIN ?? (production ? "" : "http://localhost:5173");
   const origin = URL.parse(webOrigin);
@@ -25,6 +15,21 @@ export function readServerConfig(env: NodeJS.ProcessEnv = process.env) {
       "WEB_ORIGIN harus berupa satu origin HTTP(S) tanpa path dan wajib HTTPS pada production.",
     );
   }
+  return origin;
+}
+
+export function readServerConfig(env: NodeJS.ProcessEnv = process.env) {
+  const production = env.NODE_ENV === "production";
+  const portText = env.PORT ?? "3001";
+  const port = Number(portText);
+  if (!/^\d+$/.test(portText) || port < 1 || port > 65535)
+    throw new Error("PORT harus berupa bilangan bulat antara 1 dan 65535.");
+
+  const host = env.HOST ?? (production ? "127.0.0.1" : "localhost");
+  if (!isIP(host) && host !== "localhost")
+    throw new Error("HOST harus berupa satu alamat IP atau localhost.");
+
+  const webOrigin = readWebOrigin(env, production).origin;
 
   const proxy = env.TRUST_PROXY?.trim();
   const trustedProxies =

@@ -1,6 +1,6 @@
 # Deployment portofolio Stockify ERP
 
-Satu Render Free Web Service menjalankan Express pada runtime Node.js dan menyajikan build React pada origin HTTPS yang sama. Render mengelola sertifikat publik dan meneruskan request ke listener HTTP internal. Semua akses database bisnis memakai API `/api`. Database portofolio adalah proyek Supabase Free `stockify-erp-prod` yang terpisah dari development. [Render Web Services](https://render.com/docs/web-services)
+Vercel Hobby menyajikan build React statis dan menjalankan Express sebagai satu Node.js Function pada origin HTTPS yang sama. Gunakan paket ini untuk portofolio pribadi nonkomersial. Semua akses database bisnis memakai `/api` dan proyek Supabase Free `stockify-erp-prod` yang terpisah dari development. Render tetap tersedia sebagai alternatif. [Vercel Hobby](https://vercel.com/docs/plans/hobby)
 
 ## Supabase Free
 
@@ -10,7 +10,34 @@ Satu Render Free Web Service menjalankan Express pada runtime Node.js dan menyaj
 
 Proses administrasi menggunakan konfigurasi portofolio yang dimuat secara eksplisit. Verifikasi proyek dan role sebelum setiap operasi tulis. Jalankan migrasi dari mesin operator dengan konfigurasi admin yang terpisah dari aplikasi.
 
-## Konfigurasi Render
+## Konfigurasi Vercel
+
+Login via GitHub pada akun Hobby pribadi. Beri integrasi Vercel akses hanya ke repo privat `willi121718/Stockify-erp`. Dari **Add New → Project**, impor repo itu dan gunakan **Production Branch** `master`, **Framework Preset** Other, dan **Root Directory** root repo. Gunakan Node.js 24.x dan aktifkan Fluid Compute serta **Automatically expose System Environment Variables**. [Batas repositori Hobby](https://vercel.com/docs/limits) · [Node.js di Vercel](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
+
+| Pengaturan | Nilai |
+| --- | --- |
+| Install Command | `npm ci --include=dev` |
+| Build Command | `VITE_API_URL= npm run build` |
+| Output Directory | `apps/web/dist` |
+| Function | `api/stockify.mjs`, Node.js, Seoul `icn1`, `maxDuration` 20 detik dari `vercel.json`. |
+| `WEB_ORIGIN` | URL HTTPS produksi yang dipilih dari halaman Domains, tanpa slash akhir. |
+| `SUPABASE_PROJECT_REF` | Project ref `stockify-erp-prod`. |
+| `DATABASE_URL` | URI role `stockify_runtime` pada shared Transaction Pooler port `6543`, schema `stockify`, `sslmode=verify-full`. |
+| `DATABASE_CA_BASE64` | Isi base64 dari file PEM CA PostgreSQL Supabase yang telah diverifikasi. |
+
+Tambahkan ke **Settings → Environment Variables** untuk **Production** saja. Tandai `DATABASE_URL` dan `DATABASE_CA_BASE64` sebagai Sensitive. Simpan `DIRECT_URL` dan kredensial bootstrap di mesin operator. Pertahankan nilai `VITE_API_URL` kosong saat build. Jika deploy pertama diperlukan untuk mendapatkan domain, API mengembalikan JSON 503 hingga konfigurasi produksi lengkap. Tetapkan `WEB_ORIGIN` menggunakan domain yang ditampilkan, kemudian deploy ulang commit yang telah lulus CI. Preview selalu mengembalikan JSON 503 dari API dan tidak membuka pool. [Environment Vercel](https://vercel.com/docs/deployments/environments)
+
+Handler memakai satu klien Prisma dan maksimal satu koneksi `pg` per instans. `attachDatabasePool` mempertahankan waktu untuk menutup koneksi idle setelah permintaan. PrismaPg 7.10.1 mengirim query tanpa nama prepared statement karena tidak ada `statementNameGenerator`. Transaksi dan advisory lock tetap terikat pada transaksi. CA dipasok langsung ke `pg` dengan verifikasi sertifikat dan hostname. Express mempercayai satu hop dari Vercel dan mencocokkan host terhadap origin yang dikonfigurasi. Verifikasi forwarding dan batas tersebut pada URL aktual. [Transaction Pooler](https://supabase.com/docs/guides/database/connecting-to-postgres#shared-pooler-transaction-mode) · [Request headers Vercel](https://vercel.com/docs/headers/request-headers)
+
+### Pembatas login sebelum akses demo
+
+Di **Firewall → Configure → New Rule**, buat satu aturan **Rate Limit**. Pasangkan kondisi **Request Method = POST** dengan **Request Path** regex `^/[aA][pP][iI]/[aA][uU][tT][hH]/[lL][oO][gG][iI][nN]/?$`. Gunakan counting key **IP**, fixed window **60 detik**, dan **10 request**. Set tindakan saat batas tercapai ke **Deny**. Gunakan hanya kuota Hobby yang tercantum pada dashboard. Hobby mendukung satu aturan rate limit dan satu juta request yang diizinkan. [Vercel WAF Rate Limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)
+
+Verifikasi aturan aktif serta penolakan pada dashboard Firewall dan dari URL produksi. Rate limit aplikasi untuk login, laporan, dan CSV berlaku per instans, direset saat cold start, dan berfungsi sebagai pelengkap. Selama aturan Firewall belum terpasang dan terverifikasi, akses demo publik tertahan.
+
+## Alternatif Render
+
+Pada Render, satu Free Web Service menjalankan Express dan menyajikan build React dari proses yang sama. Render mengelola TLS publik dan meneruskan request ke listener HTTP internal. [Render Web Services](https://render.com/docs/web-services)
 
 Login ke Render via GitHub. Pada instalasi Render GitHub App pilih **Only select repositories**, lalu pilih `willi121718/Stockify-erp`. Buka **New → Web Service → Git Provider**, pilih repo tersebut dan gunakan **Node**, branch `master`, **Free**, dan satu instans. Biarkan **Root Directory** kosong agar seluruh workspace tersedia. Matikan **Auto-Deploy**. [Integrasi Render dengan GitHub](https://render.com/docs/github)
 
@@ -45,4 +72,4 @@ Login ke Render via GitHub. Pada instalasi Render GitHub App pilih **Only select
 
 ## Bukti eksekusi
 
-RC1 lokal dan GitHub lulus 89 tes unik pada checkpoint yang diterima. Untuk WP-G01, typecheck, lint, build produksi, dan tiga pengujian terarah adapter lulus. Entrypoint terkompilasi menyajikan build Vite dan navigasi SPA pada listener yang sama dengan API. Pengujian lokal memeriksa batas route, liveness HTTP 200, CSP, pengaturan ingress, dan penghentian proses. URL dan SHA deploy, migrasi portofolio, verifikasi Chrome dan keamanan hosting, smoke bisnis, biaya aktual, serta hasil backup dan restore menunggu provisioning dan verifikasi aktual. [CI RC1](https://github.com/willi121718/Stockify-erp/actions/runs/48604090314)
+Checkpoint sebelum adaptasi Vercel lulus 98 tes di CI. Database portofolio memiliki delapan migrasi terverifikasi, role runtime terpisah, satu organisasi IDR dengan zona Asia/Jakarta, dan admin owner aktif. Uji baca-saja melalui Transaction Pooler mengonfirmasi `verify-full`, TLS backend, advisory lock eksklusif serta pelepasannya saat rollback. Artefak handler terkompilasi yang dijalankan lokal mengembalikan health dan readiness HTTP 200 dengan koneksi runtime ke database portofolio. URL dan SHA deploy, Chrome, keamanan hosting, smoke bisnis, biaya aktual, serta hasil backup dan restore masih menunggu verifikasi. [CI sebelum adaptasi Vercel](https://github.com/willi121718/Stockify-erp/actions/runs/48728087879)

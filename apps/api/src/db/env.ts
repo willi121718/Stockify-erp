@@ -1,10 +1,10 @@
 const allowedOptions = new Set(["schema", "sslmode", "sslrootcert"]);
 
 export function readDatabaseUrl(
-  connection: "runtime" | "migration",
+  connection: "runtime" | "migration" | "transaction-runtime",
   env: NodeJS.ProcessEnv = process.env,
 ): string | undefined {
-  const variable = connection === "runtime" ? "DATABASE_URL" : "DIRECT_URL";
+  const variable = connection === "migration" ? "DIRECT_URL" : "DATABASE_URL";
   const value = env[variable]?.trim();
   if (!value) return undefined;
 
@@ -15,10 +15,13 @@ export function readDatabaseUrl(
     );
   }
 
-  const role = connection === "runtime" ? "stockify_runtime" : "postgres";
+  const role = connection === "migration" ? "postgres" : "stockify_runtime";
   const url = URL.parse(value);
+  const transaction = connection === "transaction-runtime";
   const endpointMatches =
-    (url?.hostname === `db.${ref}.supabase.co` && url.username === role) ||
+    (!transaction &&
+      url?.hostname === `db.${ref}.supabase.co` &&
+      url.username === role) ||
     (url?.hostname.endsWith(".pooler.supabase.com") &&
       url.username === `${role}.${ref}`);
 
@@ -26,19 +29,22 @@ export function readDatabaseUrl(
     !url ||
     !["postgres:", "postgresql:"].includes(url.protocol) ||
     !endpointMatches ||
-    url.port !== "5432" ||
+    url.port !== (transaction ? "6543" : "5432") ||
     url.pathname !== "/postgres" ||
     !url.password ||
     url.hash ||
     url.searchParams.get("schema") !== "stockify" ||
     url.searchParams.get("sslmode") !== "verify-full" ||
+    (transaction && url.searchParams.has("sslrootcert")) ||
     [...url.searchParams.keys()].some(
       (key) =>
         !allowedOptions.has(key) || url.searchParams.getAll(key).length !== 1,
     )
   ) {
     throw new Error(
-      `${variable} harus memakai role yang sesuai, endpoint direct atau session pooler proyek terpilih, port 5432, schema stockify, dan TLS verify-full.`,
+      transaction
+        ? "DATABASE_URL harus memakai role runtime, transaction pooler proyek terpilih pada port 6543, schema stockify, dan TLS verify-full tanpa path CA lokal."
+        : `${variable} harus memakai role yang sesuai, endpoint direct atau session pooler proyek terpilih, port 5432, schema stockify, dan TLS verify-full.`,
     );
   }
 
